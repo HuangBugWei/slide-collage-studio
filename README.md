@@ -28,9 +28,12 @@ Slide Collage Studio solves this by using a **Recursive Guillotine Partition Tre
 * **Left-click + Drag (canvas handles)**: Resize overall canvas boundary
 * **Double-click**: Reset zoom to 1.0x and center the focal point
 * **Right-click**: Context menu (Rotate 90°, Replace, Delete, Reset Pan)
+* **Left-click + Drag (Photo Pool cards)**: Rearrange spatial positions freely; releasing updates the collage topology immediately
+* **Drag & Drop files (into Photo Pool)**: Place new photo(s) at the drop location without moving existing cards
 
 ### Hot Keys
 * <kbd>Shift</kbd> / <kbd>Ctrl</kbd> + Click: Multi-select photos across canvas or photo pool
+* <kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>V</kbd>: Paste image(s) from clipboard (appends without resetting existing layout)
 * <kbd>Delete</kbd> / <kbd>Backspace</kbd>: Delete selected photo(s)
 * <kbd>M</kbd>: Toggle corner Viewport Minimap on / off
 * <kbd>C</kbd>: Toggle Crop HUD (badges and edge warning lines)
@@ -38,12 +41,13 @@ Slide Collage Studio solves this by using a **Recursive Guillotine Partition Tre
 
 ### Main Features
 * **Zero-Distortion Guillotine Layout**: Resolves heterogeneous aspect ratios without squishing.
+* **Non-Destructive Incremental Import**: Adding more photos (via Import button, Drag & Drop, or clipboard paste) preserves existing card positions in the Photo Pool instead of resetting your arranged layout. Dropping directly onto the Photo Pool places new cards at the drop spot (or nearest open space), while button/paste imports place them cleanly beside the existing group.
 * **Strict 1D Orthogonal Constraints**: Vertical dividers lock row heights; horizontal dividers lock column widths.
 * **Multi-Select Alignment**:
   * `Equal Width`: Balances column widths across parallel photos.
   * `Equal Height`: Balances row heights across parallel photos.
 * **Crop Inspection**:
-  * Visual badge displays visible area percentage (`92% vis` or `100% full`).
+  * Visual badge displays visible area percentage (`100% full`, `92% vis`), or a red warning badge when heavily cropped (e.g., `35% cut`).
   * Subtle edge lines indicate whether top/bottom or left/right are cropped.
   * Panning/zooming temporarily reveals a ghost bounding box showing the full uncropped image.
   * Optional corner minimap for navigation when zoomed.

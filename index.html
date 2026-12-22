@@ -132,6 +132,46 @@
     .slot-pan-active { cursor: grab; }
     .slot-pan-active:active { cursor: grabbing; }
 
+    /* Ghost Crop Overlay (暗角透視) */
+    #ghostCropBox {
+      position: absolute;
+      pointer-events: none;
+      z-index: 35;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0.38;
+      border: 1.5px dashed rgba(245, 158, 11, 0.9);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
+      border-radius: 4px;
+      display: none;
+      transition: opacity 0.12s ease-out;
+    }
+
+    /* Minimap Viewport Navigator */
+    .slot-minimap {
+      position: absolute;
+      top: 0.45rem;
+      right: 0.45rem;
+      width: 54px;
+      height: 36px;
+      border-radius: 4px;
+      border: 1px solid rgba(6, 182, 212, 0.65);
+      background-color: rgba(2, 6, 23, 0.9);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 28;
+    }
+    .slot-minimap-viewport {
+      position: absolute;
+      border: 1.5px solid #22d3ee;
+      background: rgba(34, 211, 238, 0.28);
+      box-shadow: 0 0 6px rgba(34, 211, 238, 0.6);
+      border-radius: 1px;
+    }
+
     /* Freeform Cards */
     .free-card {
       position: absolute;
@@ -390,6 +430,20 @@
               Full native resolution (100% detail)
             </div>
           </div>
+        <!-- Crop Inspector & Minimap Toggle -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label id="lblCropInspector" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Crop & Minimap</label>
+            <span id="badgeCropInspect" class="text-[9px] font-mono text-cyan-400 font-bold bg-cyan-950/80 px-1.5 py-0.5 rounded border border-cyan-800">HUD</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-[10px]">
+            <button id="btnToggleCropBadges" type="button" class="py-1 px-1 rounded font-medium bg-blue-600 text-white transition text-center truncate cursor-pointer">
+              <span id="lblCropBadges">✂️ Crop HUD</span>
+            </button>
+            <button id="btnToggleMinimap" type="button" class="py-1 px-1 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate cursor-pointer">
+              <span id="lblMinimap">🗺️ Minimap</span>
+            </button>
+          </div>
         </div>
 
         <!-- Presets -->
@@ -458,6 +512,8 @@
             <div id="layoutRoot" class="relative w-full h-full overflow-hidden bg-slate-950">
               <!-- Rendered via Tree -->
             </div>
+            <!-- Ghost Crop Overlay for Active Pan/Zoom -->
+            <div id="ghostCropBox"></div>
 
             <!-- Outer Resize Handles -->
             <div id="handleE" class="outer-handle-e absolute top-1/2 -right-3 -translate-y-1/2 w-5 h-10 rounded-md bg-blue-600 border border-blue-400 flex items-center justify-center opacity-85 hover:opacity-100 transition shadow-lg z-20" title="Drag to adjust width">
@@ -547,6 +603,10 @@
           <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-amber-400 font-bold shrink-0">Right-Click</span>
           <span id="scContext">Open context menu to rotate 90°, replace file, or align.</span>
         </div>
+        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
+          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">M / C</span>
+          <span id="scMinimap">Press M to toggle Minimap; press C to toggle Crop HUD.</span>
+        </div>
       </div>
     </div>
   </div>
@@ -631,7 +691,16 @@
         shortcutSeam: "Drag blue divider seams to resize cells orthogonally.",
         shortcutMulti: "Multi-select photos to balance width or height evenly.",
         shortcutDel: "Press Delete or hover top-right × to remove photo.",
-        shortcutContext: "Open context menu to rotate 90°, replace file, or align."
+        shortcutContext: "Open context menu to rotate 90°, replace file, or align.",
+        shortcutMinimap: "Press M to toggle Minimap; press C to toggle Crop HUD.",
+        cropTitle: "Crop & Minimap",
+        cropBadgeBtn: "✂️ Crop HUD",
+        minimapBtn: "🗺️ Minimap",
+        cropFull: "100% full",
+        cropVis: (pct) => `✂️ ${pct}% vis`,
+        cropCut: (pct) => `✂️ ${pct}% cut`,
+        toastCropHUD: (on) => on ? "Crop HUD enabled (badges & edge lines)" : "Crop HUD hidden (stealth mode)",
+        toastMinimap: (on) => on ? "Viewport Minimap enabled" : "Viewport Minimap disabled"
       },
       zh: {
         appTitle: "拓撲約束照片排版工作室 (Slide Collage Studio)",
@@ -708,7 +777,16 @@
         shortcutSeam: "單軸縫線：拖曳藍色接縫線只聯動調整該軸寬度或高度。",
         shortcutMulti: "多選對齊：Shift / Ctrl + 點擊可多選照片，執行等寬/等高。",
         shortcutDel: "快速刪除：按 Delete 鍵或卡片右上角紅叉「×」刪除。",
-        shortcutContext: "右鍵選單：在照片上點右鍵可旋轉 90°、替換或刪除。"
+        shortcutContext: "右鍵選單：在照片上點右鍵可旋轉 90°、替換或刪除。",
+        shortcutMinimap: "小地圖與裁切：按 M 鍵切換小地圖，按 C 鍵切換裁切標籤。",
+        cropTitle: "裁切檢視與小地圖",
+        cropBadgeBtn: "✂️ 裁切標籤",
+        minimapBtn: "🗺️ 子母小地圖",
+        cropFull: "100% 原圖",
+        cropVis: (pct) => `✂️ 可視 ${pct}%`,
+        cropCut: (pct) => `✂️ 裁切 ${pct}%`,
+        toastCropHUD: (on) => on ? "已開啟裁切比例標籤與邊界發光提示" : "已關閉裁切標籤 (極簡模式)",
+        toastMinimap: (on) => on ? "已開啟子母導航小地圖 (Minimap)" : "已關閉子母導航小地圖"
       }
     };
 
@@ -801,6 +879,38 @@
     btnBgTransparent.onclick = () => setExportBgMode('transparent');
     btnBgDark.onclick = () => setExportBgMode('dark');
     btnBgWhite.onclick = () => setExportBgMode('white');
+
+    // Crop HUD & Minimap Elements & States
+    const ghostCropBox = document.getElementById('ghostCropBox');
+    const btnToggleCropBadges = document.getElementById('btnToggleCropBadges');
+    const btnToggleMinimap = document.getElementById('btnToggleMinimap');
+    let enableCropHUD = true;   // Default: shows ✂️ pill badge and edge glow lines
+    let enableMinimap = false;  // Default: OFF (can be toggled ON)
+
+    function updateCropControlsUI() {
+      const activeClass = 'py-1 px-1 rounded font-medium bg-blue-600 text-white transition text-center truncate cursor-pointer';
+      const inactiveClass = 'py-1 px-1 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate cursor-pointer';
+      if (btnToggleCropBadges) btnToggleCropBadges.className = enableCropHUD ? activeClass : inactiveClass;
+      if (btnToggleMinimap) btnToggleMinimap.className = enableMinimap ? activeClass : inactiveClass;
+    }
+
+    if (btnToggleCropBadges) {
+      btnToggleCropBadges.onclick = () => {
+        enableCropHUD = !enableCropHUD;
+        updateCropControlsUI();
+        renderConstraintLayout();
+        showToast(i18n[currentLang].toastCropHUD(enableCropHUD), 'info');
+      };
+    }
+
+    if (btnToggleMinimap) {
+      btnToggleMinimap.onclick = () => {
+        enableMinimap = !enableMinimap;
+        updateCropControlsUI();
+        renderConstraintLayout();
+        showToast(i18n[currentLang].toastMinimap(enableMinimap), 'info');
+      };
+    }
 
     // Export Resolution Elements
     const btnResNative = document.getElementById('btnResNative');
@@ -948,6 +1058,153 @@
       if (exportResMode === 'native' && exportResSubtext) {
         exportResSubtext.textContent = `${t.resSubtextNative} (≈${megaPixels} MP)`;
       }
+    }
+
+    // ==========================================================================
+    // Crop Metrics, Ghost Box & Viewport Minimap Engine
+    // ==========================================================================
+    function calculatePhotoCropMetrics(photo, slotW, slotH) {
+      if (!photo || slotW <= 0 || slotH <= 0) {
+        return { visPct: 100, cropPct: 0, dir: 'none', isIntact: true };
+      }
+      const r0 = photo.aspect || 1;
+      const rs = slotW / slotH;
+      const z = photo.zoom || 1.0;
+
+      let visAreaRatio = 1.0;
+      let dir = 'none';
+
+      if (rs > r0 * 1.015) {
+        dir = 'tb';
+        visAreaRatio = (r0 / rs) / (z * z);
+      } else if (rs < r0 * 0.985) {
+        dir = 'lr';
+        visAreaRatio = (rs / r0) / (z * z);
+      } else {
+        visAreaRatio = 1 / (z * z);
+        if (z > 1.03) dir = 'both';
+      }
+
+      const visPct = Math.min(100, Math.max(1, Math.round(visAreaRatio * 100)));
+      const cropPct = Math.max(0, 100 - visPct);
+      const isIntact = cropPct <= 3;
+      return { visPct, cropPct, dir, isIntact };
+    }
+
+    function showGhostCropBox(photo, slotId) {
+      if (!ghostCropBox || !photo || !treeRoot) return;
+      const geomMap = getLayoutGeometryMap();
+      const geom = geomMap.get(slotId);
+      if (!geom) return;
+
+      const slotW = geom.w;
+      const slotH = geom.h;
+      const slotX = geom.x;
+      const slotY = geom.y;
+      const r0 = photo.aspect || 1;
+      const rs = slotW / slotH;
+      const z = photo.zoom || 1.0;
+
+      let imgW, imgH;
+      if (rs >= r0) {
+        imgW = slotW * z;
+        imgH = (slotW / r0) * z;
+      } else {
+        imgH = slotH * z;
+        imgW = (slotH * r0) * z;
+      }
+
+      const panX = photo.panX !== undefined ? photo.panX : 50;
+      const panY = photo.panY !== undefined ? photo.panY : 50;
+
+      const offsetX = (slotW - imgW) * (panX / 100);
+      const offsetY = (slotH - imgH) * (panY / 100);
+
+      // outerBoundingBox has 10px padding (p-2.5)
+      const ghostX = slotX + offsetX + 10;
+      const ghostY = slotY + offsetY + 10;
+
+      ghostCropBox.style.display = 'block';
+      ghostCropBox.style.left = `${Math.round(ghostX)}px`;
+      ghostCropBox.style.top = `${Math.round(ghostY)}px`;
+      ghostCropBox.style.width = `${Math.round(imgW)}px`;
+      ghostCropBox.style.height = `${Math.round(imgH)}px`;
+      ghostCropBox.style.backgroundImage = `url(${photo.url})`;
+      ghostCropBox.style.opacity = '0.38';
+    }
+
+    function hideGhostCropBox() {
+      if (ghostCropBox) {
+        ghostCropBox.style.display = 'none';
+      }
+    }
+
+    function createMinimapDOM(photo, slotW, slotH) {
+      const container = document.createElement('div');
+      container.className = 'slot-minimap opacity-0 group-hover:opacity-100 transition-opacity';
+      if (selectedPhotoIds.has(photo.id) || (photo.zoom && photo.zoom > 1.05)) {
+        container.style.opacity = '0.92';
+      }
+
+      const mw = 54;
+      const mh = 36;
+      const r0 = photo.aspect || 1;
+      const rs = slotW / slotH;
+      const z = photo.zoom || 1.0;
+
+      let pw, ph, px, py;
+      if (mw / mh >= r0) {
+        ph = mh;
+        pw = Math.round(mh * r0);
+        px = Math.round((mw - pw) / 2);
+        py = 0;
+      } else {
+        pw = mw;
+        ph = Math.round(mw / r0);
+        px = 0;
+        py = Math.round((mh - ph) / 2);
+      }
+
+      let fw = 1 / z;
+      let fh = 1 / z;
+      if (rs >= r0) {
+        fh = (r0 / rs) / z;
+      } else {
+        fw = (rs / r0) / z;
+      }
+      fw = Math.min(1, Math.max(0.08, fw));
+      fh = Math.min(1, Math.max(0.08, fh));
+
+      const panX = photo.panX !== undefined ? photo.panX : 50;
+      const panY = photo.panY !== undefined ? photo.panY : 50;
+      const ox = (1 - fw) * (panX / 100);
+      const oy = (1 - fh) * (panY / 100);
+
+      const vw = Math.max(4, Math.round(pw * fw));
+      const vh = Math.max(4, Math.round(ph * fh));
+      const vx = px + Math.round(pw * ox);
+      const vy = py + Math.round(ph * oy);
+
+      const thumb = document.createElement('img');
+      thumb.src = photo.url;
+      thumb.style.position = 'absolute';
+      thumb.style.left = `${px}px`;
+      thumb.style.top = `${py}px`;
+      thumb.style.width = `${pw}px`;
+      thumb.style.height = `${ph}px`;
+      thumb.style.opacity = '0.45';
+      thumb.style.pointerEvents = 'none';
+
+      const vpBox = document.createElement('div');
+      vpBox.className = 'slot-minimap-viewport';
+      vpBox.style.left = `${vx}px`;
+      vpBox.style.top = `${vy}px`;
+      vpBox.style.width = `${vw}px`;
+      vpBox.style.height = `${vh}px`;
+
+      container.appendChild(thumb);
+      container.appendChild(vpBox);
+      return container;
     }
 
     // ==========================================================================
@@ -1466,6 +1723,18 @@
         } else if (selectedPhotoId) {
           deletePhoto(selectedPhotoId);
         }
+      } else if (e.key === 'm' || e.key === 'M') {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        enableMinimap = !enableMinimap;
+        updateCropControlsUI();
+        renderConstraintLayout();
+        showToast(i18n[currentLang].toastMinimap(enableMinimap), 'info');
+      } else if (e.key === 'c' || e.key === 'C') {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        enableCropHUD = !enableCropHUD;
+        updateCropControlsUI();
+        renderConstraintLayout();
+        showToast(i18n[currentLang].toastCropHUD(enableCropHUD), 'info');
       }
     });
 
@@ -1693,17 +1962,17 @@
     }
 
     // Process Files
-    async function handleIncomingFiles(files) {
+    async function handleIncomingFiles(files, dropPoint = null) {
       if (!files || !files.length) return;
       const fileArray = Array.from(files);
       const imageFiles = fileArray.filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|svg|avif)$/i.test(f.name));
 
       if (imageFiles.length === 0) {
-        showToast('未偵測到支援的圖片格式！請選擇圖檔', 'warning');
+        showToast(currentLang === 'en' ? 'No supported image files detected!' : '未偵測到支援的圖片格式！請選擇圖檔', 'warning');
         return;
       }
 
-      showToast(`正在載入 ${imageFiles.length} 張照片...`, 'info');
+      showToast(currentLang === 'en' ? `Loading ${imageFiles.length} photo(s)...` : `正在載入 ${imageFiles.length} 張照片...`, 'info');
 
       let nextId = photoList.reduce((max, p) => Math.max(max, p.id), 0) + 1;
       const loadedList = [];
@@ -1712,13 +1981,39 @@
         loadedList.push(item);
       }
 
+      const existingPhotos = [...photoList];
+      const hadExistingPhotos = existingPhotos.length > 0;
       photoList = photoList.concat(loadedList);
-      autoArrangeTopologyByRatios(photoList);
+
+      if (!hadExistingPhotos) {
+        if (loadedList.length === 1 && dropPoint) {
+          placeNewPhotosPreservingExisting([], loadedList, dropPoint);
+        } else {
+          autoArrangeTopologyByRatios(photoList);
+        }
+      } else {
+        placeNewPhotosPreservingExisting(existingPhotos, loadedList, dropPoint);
+      }
+
       renderFreeCards();
       updateTopologySwitcherButtons();
       runTopologyAlgorithm();
 
-      showToast(`✨ 成功載入 ${loadedList.length} 張照片！下方拖曳位置，上方排版即時更新`, 'success');
+      if (hadExistingPhotos) {
+        showToast(
+          currentLang === 'en'
+            ? `Added ${loadedList.length} photo(s) while keeping existing positions`
+            : `✨ 已新增 ${loadedList.length} 張照片（保留原有卡片位置）`,
+          'success'
+        );
+      } else {
+        showToast(
+          currentLang === 'en'
+            ? `Loaded ${loadedList.length} photo(s)! Drag cards below to adjust layout`
+            : `✨ 成功載入 ${loadedList.length} 張照片！下方拖曳位置，上方排版即時更新`,
+          'success'
+        );
+      }
     }
 
     multiFileInput.addEventListener('change', (e) => {
@@ -1746,7 +2041,16 @@
       zone.addEventListener('drop', (e) => {
         const dt = e.dataTransfer;
         if (dt && dt.files && dt.files.length) {
-          handleIncomingFiles(dt.files);
+          if (zone === freeformStage) {
+            const rect = freeformStage.getBoundingClientRect();
+            const dropPoint = {
+              x: e.clientX - rect.left,
+              y: e.clientY - rect.top
+            };
+            handleIncomingFiles(dt.files, dropPoint);
+          } else {
+            handleIncomingFiles(dt.files, null);
+          }
         }
       });
     });
@@ -1764,6 +2068,215 @@
       }
       if (files.length > 0) handleIncomingFiles(files);
     });
+
+    // Incremental Card Placement Helpers (Preserve Existing Positions)
+    function getFreeCardSize(photo) {
+      const w = 110;
+      const h = Math.max(36, Math.round(w / (photo.aspect || 1)));
+      return { w, h };
+    }
+
+    function rectsOverlapWithMargin(a, b, margin = 0) {
+      return !(
+        a.x + a.w + margin <= b.x ||
+        b.x + b.w + margin <= a.x ||
+        a.y + a.h + margin <= b.y ||
+        b.y + b.h + margin <= a.y
+      );
+    }
+
+    function computeRectOverlapArea(a, b) {
+      const overlapX = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+      const overlapY = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+      return overlapX * overlapY;
+    }
+
+    function computeExistingCleanGap(rects) {
+      if (!rects || rects.length < 2) return 24;
+      let maxGap = 0;
+
+      const sortedX = [...rects].sort((a, b) => (a.x + a.w / 2) - (b.x + b.w / 2));
+      for (let i = 1; i < sortedX.length; i++) {
+        const leftMaxX2 = Math.max(...sortedX.slice(0, i).map(r => r.x + r.w));
+        const rightMinX1 = Math.min(...sortedX.slice(i).map(r => r.x));
+        const gap = rightMinX1 - leftMaxX2;
+        if (gap > maxGap) maxGap = gap;
+      }
+
+      const sortedY = [...rects].sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2));
+      for (let i = 1; i < sortedY.length; i++) {
+        const topMaxY2 = Math.max(...sortedY.slice(0, i).map(r => r.y + r.h));
+        const bottomMinY1 = Math.min(...sortedY.slice(i).map(r => r.y));
+        const gap = bottomMinY1 - topMaxY2;
+        if (gap > maxGap) maxGap = gap;
+      }
+
+      if (maxGap <= 0) return 24;
+      return Math.min(76, Math.max(24, Math.ceil(maxGap) + 8));
+    }
+
+    function placeNewPhotosPreservingExisting(existingPhotos, newPhotos, dropPoint = null) {
+      if (!newPhotos || !newPhotos.length) return;
+
+      const stageW = freeformStage.clientWidth > 0
+        ? freeformStage.clientWidth
+        : Math.max(600, (paneTop ? paneTop.clientWidth : 640) - 40);
+      const stageH = freeformStage.clientHeight > 0
+        ? freeformStage.clientHeight
+        : 240;
+      const pad = 8;
+
+      const occupied = existingPhotos.map(p => {
+        const size = getFreeCardSize(p);
+        return { x: p.x, y: p.y, w: size.w, h: size.h };
+      });
+
+      const clampPos = (x, y, w, h) => {
+        const maxX = Math.max(pad, stageW - w - pad);
+        const maxY = Math.max(pad, stageH - h - pad);
+        return {
+          x: Math.round(Math.max(pad, Math.min(maxX, x))),
+          y: Math.round(Math.max(pad, Math.min(maxY, y))),
+          maxX,
+          maxY
+        };
+      };
+
+      const isFree = (rect, margin = 0) => !occupied.some(o => rectsOverlapWithMargin(rect, o, margin));
+
+      const findClosestGridSpot = (anchorX, anchorY, w, h, margins) => {
+        const { maxX, maxY } = clampPos(anchorX, anchorY, w, h);
+        const step = 16;
+
+        for (const margin of margins) {
+          let bestSpot = null;
+          let bestDist = Infinity;
+
+          for (let y = pad; y <= maxY; y += step) {
+            for (let x = pad; x <= maxX; x += step) {
+              const candidate = { x, y, w, h };
+              if (isFree(candidate, margin)) {
+                const dist = Math.hypot(x - anchorX, y - anchorY);
+                if (dist < bestDist) {
+                  bestDist = dist;
+                  bestSpot = candidate;
+                }
+              }
+            }
+          }
+
+          if (bestSpot) return bestSpot;
+        }
+
+        // Crowded fallback: minimize overlap area first, then distance to anchor
+        let fallbackSpot = clampPos(anchorX, anchorY, w, h);
+        let bestScore = Infinity;
+
+        for (let y = pad; y <= maxY; y += step) {
+          for (let x = pad; x <= maxX; x += step) {
+            const candidate = { x, y, w, h };
+            const overlapArea = occupied.reduce((sum, o) => sum + computeRectOverlapArea(candidate, o), 0);
+            const dist = Math.hypot(x - anchorX, y - anchorY);
+            const score = overlapArea * 1000 + dist;
+            if (score < bestScore) {
+              bestScore = score;
+              fallbackSpot = candidate;
+            }
+          }
+        }
+
+        return { x: fallbackSpot.x, y: fallbackSpot.y, w, h };
+      };
+
+      // Snapshot existing bounding box & internal clean gap before placing new cards
+      const hasExisting = occupied.length > 0;
+      const existingMinX = hasExisting ? Math.min(...occupied.map(r => r.x)) : 40;
+      const existingMinY = hasExisting ? Math.min(...occupied.map(r => r.y)) : 20;
+      const existingMaxX = hasExisting ? Math.max(...occupied.map(r => r.x + r.w)) : 40;
+      const existingMaxY = hasExisting ? Math.max(...occupied.map(r => r.y + r.h)) : 20;
+      const preferredGroupGap = computeExistingCleanGap(occupied);
+
+      const gapLevels = [];
+      for (const g of [preferredGroupGap, 40, 24, 16, 8, 0]) {
+        if (!gapLevels.includes(g)) gapLevels.push(g);
+      }
+
+      let batchColX = null;
+      let batchNextY = null;
+
+      newPhotos.forEach((photo, idx) => {
+        const { w, h } = getFreeCardSize(photo);
+        const { maxX, maxY } = clampPos(0, 0, w, h);
+        let placed = null;
+
+        if (dropPoint) {
+          const desired = clampPos(dropPoint.x - w / 2, dropPoint.y - h / 2, w, h);
+          const desiredRect = { x: desired.x, y: desired.y, w, h };
+          if (idx === 0 && isFree(desiredRect, 0)) {
+            placed = desiredRect;
+          } else {
+            placed = findClosestGridSpot(desired.x, desired.y, w, h, [12, 4, 0]);
+          }
+        } else {
+          // Non-dropped addition: try stacking cleanly in the current right-hand batch column first
+          if (batchColX !== null) {
+            const stackRect = { x: batchColX, y: batchNextY, w, h };
+            if (batchColX >= pad && batchColX <= maxX && batchNextY >= pad && batchNextY <= maxY && isFree(stackRect, 8)) {
+              placed = stackRect;
+              batchNextY = stackRect.y + h + 16;
+            } else {
+              const nextColX = batchColX + w + 16;
+              const topY = clampPos(0, existingMinY, w, h).y;
+              const nextColRect = { x: nextColX, y: topY, w, h };
+              if (nextColX >= pad && nextColX <= maxX && topY >= pad && topY <= maxY && isFree(nextColRect, 8)) {
+                placed = nextColRect;
+                batchColX = nextColX;
+                batchNextY = topY + h + 16;
+              }
+            }
+          }
+
+          if (!placed) {
+            for (const g of gapLevels) {
+              const margin = Math.min(g, 12);
+              const clampedMinY = clampPos(0, existingMinY, w, h).y;
+              const clampedMinX = clampPos(existingMinX, 0, w, h).x;
+              const anchors = [
+                { x: existingMaxX + g, y: clampedMinY, isRight: true },
+                { x: clampedMinX, y: existingMaxY + g, isRight: false },
+                { x: existingMinX - w - g, y: clampedMinY, isRight: false },
+                { x: clampedMinX, y: existingMinY - h - g, isRight: false }
+              ];
+
+              for (const anchor of anchors) {
+                if (anchor.x >= pad && anchor.x <= maxX && anchor.y >= pad && anchor.y <= maxY) {
+                  const candidate = { x: Math.round(anchor.x), y: Math.round(anchor.y), w, h };
+                  if (isFree(candidate, margin)) {
+                    placed = candidate;
+                    if (anchor.isRight) {
+                      batchColX = candidate.x;
+                      batchNextY = candidate.y + h + 16;
+                    }
+                    break;
+                  }
+                }
+              }
+
+              if (placed) break;
+            }
+          }
+
+          if (!placed) {
+            const fallbackAnchor = clampPos(existingMaxX + 24, existingMinY, w, h);
+            placed = findClosestGridSpot(fallbackAnchor.x, fallbackAnchor.y, w, h, [16, 8, 0]);
+          }
+        }
+
+        photo.x = placed.x;
+        photo.y = placed.y;
+        occupied.push(placed);
+      });
+    }
 
     // Smart Spatial Card Positioning
     function autoArrangeTopologyByRatios(photos, mode = 'auto') {
@@ -2411,6 +2924,55 @@
         tag.textContent = `${photo.name} (${Math.round(w)}×${Math.round(h)})`;
         slot.appendChild(tag);
 
+        // Crop HUD Calculations & Indicators
+        const crop = calculatePhotoCropMetrics(photo, w, h);
+
+        // 1. Edge Warning Glow Lines (if HUD is enabled and cropped)
+        if (enableCropHUD && !crop.isIntact) {
+          if (crop.dir === 'tb' || crop.dir === 'both') {
+            const edgeT = document.createElement('div');
+            edgeT.className = 'crop-edge-t absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-amber-500/20 via-amber-400/80 to-amber-500/20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
+            const edgeB = document.createElement('div');
+            edgeB.className = 'crop-edge-b absolute bottom-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-amber-500/20 via-amber-400/80 to-amber-500/20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
+            slot.appendChild(edgeT);
+            slot.appendChild(edgeB);
+          }
+          if (crop.dir === 'lr' || crop.dir === 'both') {
+            const edgeL = document.createElement('div');
+            edgeL.className = 'crop-edge-l absolute top-0 bottom-0 left-0 w-[2.5px] bg-gradient-to-b from-amber-500/20 via-amber-400/80 to-amber-500/20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
+            const edgeR = document.createElement('div');
+            edgeR.className = 'crop-edge-r absolute top-0 bottom-0 right-0 w-[2.5px] bg-gradient-to-b from-amber-500/20 via-amber-400/80 to-amber-500/20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
+            slot.appendChild(edgeL);
+            slot.appendChild(edgeR);
+          }
+        }
+
+        // 2. Micro Pill Badge in Bottom-Right
+        if (enableCropHUD) {
+          const cropBadge = document.createElement('div');
+          const t = i18n[currentLang];
+          let badgeText, colorClass;
+          if (crop.visPct >= 96) {
+            badgeText = t.cropFull;
+            colorClass = 'bg-emerald-950/85 border-emerald-600/70 text-emerald-300';
+          } else if (crop.visPct >= 80) {
+            badgeText = t.cropVis(crop.visPct);
+            colorClass = 'bg-amber-950/85 border-amber-600/70 text-amber-300';
+          } else {
+            badgeText = t.cropCut(crop.cropPct);
+            colorClass = 'bg-rose-950/85 border-rose-600/70 text-rose-300';
+          }
+          cropBadge.className = `slot-crop-badge absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity rounded px-1.5 py-0.5 text-[9px] font-mono border backdrop-blur pointer-events-none z-20 font-bold ${colorClass} ${isSelected ? '!opacity-95' : ''}`;
+          cropBadge.textContent = badgeText;
+          slot.appendChild(cropBadge);
+        }
+
+        // 3. Optional Viewport Minimap (Top-Right of Slot)
+        if (enableMinimap) {
+          const minimap = createMinimapDOM(photo, w, h);
+          if (minimap) slot.appendChild(minimap);
+        }
+
         // Slot Quick Delete Badge (Top-Right of Slot)
         const slotDelBtn = document.createElement('button');
         slotDelBtn.className = 'absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 shadow cursor-pointer active:scale-90';
@@ -2450,6 +3012,12 @@
             slot._zoomFadeTimer = setTimeout(() => {
               if (badge) badge.style.opacity = '0';
             }, 800);
+
+            showGhostCropBox(photo, slotId);
+            if (slot._ghostFadeTimer) clearTimeout(slot._ghostFadeTimer);
+            slot._ghostFadeTimer = setTimeout(() => {
+              hideGhostCropBox();
+            }, 600);
           }
         }, { passive: false });
 
@@ -2485,6 +3053,7 @@
 
           isPanningSlot = true;
           panStartSlot = { id: slotId, x: e.clientX, y: e.clientY, panX: photo.panX, panY: photo.panY };
+          showGhostCropBox(photo, slotId);
         });
       }
 
@@ -2543,6 +3112,7 @@
           photo.panX = Math.min(100, Math.max(0, panStartSlot.panX - (dx * (0.25 / curZoom))));
           photo.panY = Math.min(100, Math.max(0, panStartSlot.panY - (dy * (0.25 / curZoom))));
           renderConstraintLayout();
+          showGhostCropBox(photo, panStartSlot.id);
         }
       }
     });
@@ -2566,6 +3136,7 @@
       if (isPanningSlot) {
         isPanningSlot = false;
         panStartSlot.id = null;
+        hideGhostCropBox();
       }
     });
 
@@ -2899,6 +3470,12 @@
       if (lblBtnHelp) lblBtnHelp.textContent = t.btnHelp;
       const lblBtnClear = document.getElementById('lblBtnClear');
       if (lblBtnClear) lblBtnClear.textContent = t.btnClear;
+      const lblCropInspector = document.getElementById('lblCropInspector');
+      if (lblCropInspector) lblCropInspector.textContent = t.cropTitle;
+      const lblCropBadges = document.getElementById('lblCropBadges');
+      if (lblCropBadges) lblCropBadges.textContent = t.cropBadgeBtn;
+      const lblMinimap = document.getElementById('lblMinimap');
+      if (lblMinimap) lblMinimap.textContent = t.minimapBtn;
 
       // Middle separator & view modes
       const lblStagingTitle = document.getElementById('lblStagingTitle');
@@ -2949,6 +3526,8 @@
       if (scDel) scDel.textContent = t.shortcutDel;
       const scContext = document.getElementById('scContext');
       if (scContext) scContext.textContent = t.shortcutContext;
+      const scMinimap = document.getElementById('scMinimap');
+      if (scMinimap) scMinimap.textContent = t.shortcutMinimap;
 
       if (exportResMode === 'native') {
         resModeBadge.textContent = t.resNativeBadge;
@@ -2976,6 +3555,7 @@
     // Initial Load: Preset 3 Photos & Apply Default English
     btnPreset3.click();
     applyLanguage('en');
+    updateCropControlsUI();
   </script>
 </body>
 </html>
