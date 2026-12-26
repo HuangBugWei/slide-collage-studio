@@ -89,7 +89,6 @@
       align-items: center;
       justify-content: center;
       padding: 1.5rem;
-      transition: flex 0.25s ease;
     }
 
     /* Middle Separator Bar */
@@ -115,7 +114,6 @@
       display: flex;
       flex-direction: column;
       padding: 0.75rem 1.25rem 1rem;
-      transition: flex 0.25s ease;
     }
 
     /* 1D Seams */
@@ -815,7 +813,7 @@
     let panStartSlot = { id: null, x: 0, y: 0, panX: 50, panY: 50 };
 
     let isDraggingFreeCard = null;
-    let freeCardDragStart = { mouseX: 0, mouseY: 0, cardX: 0, cardY: 0, cardW: 110, cardH: 110 };
+    let freeCardDragStart = { mouseX: 0, mouseY: 0, cardX: 0, cardY: 0, cardW: 110, cardH: 110, hasMoved: false, el: null };
 
     // DOM Elements
     const multiFileInput = document.getElementById('multiFileInput');
@@ -1765,7 +1763,7 @@
 
       renderFreeCards();
       updateTopologySwitcherButtons();
-      runTopologyAlgorithm();
+      runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
       updateSelectionUI();
       showToast(currentLang === 'en' ? `Deleted "${deleted.name}" (${photoList.length} left)` : `已刪除「${deleted.name}」！剩餘 ${photoList.length} 張`, 'success');
     }
@@ -1811,7 +1809,7 @@
         photo.origH = off.height;
 
         renderFreeCards();
-        runTopologyAlgorithm();
+        runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
         showToast(currentLang === 'en' ? `Rotated "${photo.name}" 90° (${photo.aspect.toFixed(2)}:1)` : `🔄 已成功旋轉「${photo.name}」！長寬比為 ${photo.aspect.toFixed(2)}:1`, 'success');
       };
       newImg.src = rotatedUrl;
@@ -1867,7 +1865,7 @@
         photoList[pIdx].zoom = 1.0;
 
         renderFreeCards();
-        runTopologyAlgorithm();
+        runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
         showToast(currentLang === 'en' ? `Replaced image with "${updated.name}"!` : `✨ 照片已成功替換為「${updated.name}」！`, 'success');
       }
       replaceFileInput.value = '';
@@ -1882,7 +1880,7 @@
       btnViewSplit.className = 'px-2 py-0.5 rounded font-medium bg-blue-600 text-white transition';
       btnViewFocusTop.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
       btnViewFocusBottom.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
-      runTopologyAlgorithm();
+      requestAnimationFrame(() => { if (treeRoot) fitCanvasToViewport({ preserveAspect: true }); });
     };
 
     btnViewFocusTop.onclick = () => {
@@ -1892,7 +1890,7 @@
       btnViewSplit.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
       btnViewFocusTop.className = 'px-2 py-0.5 rounded font-medium bg-blue-600 text-white transition';
       btnViewFocusBottom.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
-      runTopologyAlgorithm();
+      requestAnimationFrame(() => { if (treeRoot) fitCanvasToViewport({ preserveAspect: true }); });
     };
 
     btnViewFocusBottom.onclick = () => {
@@ -1997,7 +1995,11 @@
 
       renderFreeCards();
       updateTopologySwitcherButtons();
-      runTopologyAlgorithm();
+      if (hadExistingPhotos) {
+        runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
+      } else {
+        runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+      }
 
       if (hadExistingPhotos) {
         showToast(
@@ -2366,74 +2368,74 @@
         const btn1 = createTopologyBtn(t.topo3LeftMain, () => {
           autoArrangeTopologyByRatios(photoList, '3-left-main');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         const btn2 = createTopologyBtn(t.topo3RightMain, () => {
           autoArrangeTopologyByRatios(photoList, '3-right-main');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         const btn3 = createTopologyBtn(t.topo3TopMain, () => {
           autoArrangeTopologyByRatios(photoList, '3-top-main');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         const btn4 = createTopologyBtn(t.topo3Cols, () => {
           photoList[0].x = 40;  photoList[0].y = 30;
           photoList[1].x = 180; photoList[1].y = 30;
           photoList[2].x = 320; photoList[2].y = 30;
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         topologyButtonsContainer.append(btn1, btn2, btn3, btn4);
       } else if (count === 2) {
         const btn1 = createTopologyBtn(t.topo2Vert, () => {
           autoArrangeTopologyByRatios(photoList, '2-vert');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         const btn2 = createTopologyBtn(t.topo2Horiz, () => {
           autoArrangeTopologyByRatios(photoList, '2-horiz');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         topologyButtonsContainer.append(btn1, btn2);
       } else if (count === 4) {
         const btn1 = createTopologyBtn(t.topo4Vert, () => {
           autoArrangeTopologyByRatios(photoList, '4-grid-vert');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
           showToast(currentLang === 'en' ? 'Layout: 2 Columns' : '已切換為「兩大直欄」：左右直欄連通，各欄高度獨立！', 'info');
         });
         const btn2 = createTopologyBtn(t.topo4Horiz, () => {
           autoArrangeTopologyByRatios(photoList, '4-grid-horiz');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
           showToast(currentLang === 'en' ? 'Layout: 2 Rows' : '✨ 已打破直行束縛！上下兩排各擁獨立垂直縫線，寬度可自由錯開！', 'success');
         });
         const btn3 = createTopologyBtn(t.topo4LeftMain, () => {
           autoArrangeTopologyByRatios(photoList, '4-left-main');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         const btn4 = createTopologyBtn(t.topo4TopMain, () => {
           autoArrangeTopologyByRatios(photoList, '4-top-main');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         topologyButtonsContainer.append(btn1, btn2, btn3, btn4);
       } else if (count === 1) {
         const btn = createTopologyBtn(t.topo1Center, () => {
           autoArrangeTopologyByRatios(photoList, 'auto');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         topologyButtonsContainer.appendChild(btn);
       } else if (count > 4) {
         const btn = createTopologyBtn(t.topoAutoGrid, () => {
           autoArrangeTopologyByRatios(photoList, 'auto');
           renderFreeCards();
-          runTopologyAlgorithm();
+          runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
         });
         topologyButtonsContainer.appendChild(btn);
       }
@@ -2533,9 +2535,11 @@
             cardX: photo.x,
             cardY: photo.y,
             cardW: baseW,
-            cardH: baseH
+            cardH: baseH,
+            hasMoved: false,
+            el: card
           };
-          card.classList.add('ring-2', 'ring-cyan-400', 'z-30');
+          card.classList.add('z-30');
         });
 
         freeformStage.appendChild(card);
@@ -2601,7 +2605,7 @@
           if (loaded === items.length) {
             renderFreeCards();
             updateTopologySwitcherButtons();
-            runTopologyAlgorithm();
+            runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
             showToast(currentLang === 'en' ? `Preset loaded (${items.length} photos)` : `已成功載入範例圖組！`, 'success');
           }
         };
@@ -2633,29 +2637,101 @@
       ]);
     };
 
+    // Topology Signature & Seam Ratio Preservation Helpers
+    function getTopologySignature(node) {
+      if (!node) return '';
+      if (node.type === 'leaf') return `L:${node.id}`;
+      return `(${node.dir}:${getTopologySignature(node.first)}|${getTopologySignature(node.second)})`;
+    }
+
+    function collectSubtreeRatios(node, map = new Map()) {
+      if (!node || node.type === 'leaf') return map;
+      map.set(getTopologySignature(node), node.ratio);
+      collectSubtreeRatios(node.first, map);
+      collectSubtreeRatios(node.second, map);
+      return map;
+    }
+
+    function applyMatchingSubtreeRatios(node, ratioMap) {
+      if (!node || node.type === 'leaf' || !ratioMap) return;
+      const sig = getTopologySignature(node);
+      if (ratioMap.has(sig)) {
+        const savedRatio = ratioMap.get(sig);
+        if (typeof savedRatio === 'number' && isFinite(savedRatio)) {
+          node.ratio = Math.min(0.88, Math.max(0.12, savedRatio));
+        }
+      }
+      applyMatchingSubtreeRatios(node.first, ratioMap);
+      applyMatchingSubtreeRatios(node.second, ratioMap);
+    }
+
+    function computeTreeNaturalAspect(node) {
+      if (!node) return 1;
+      if (node.type === 'leaf') return node.aspect || 1;
+      const a1 = computeTreeNaturalAspect(node.first);
+      const a2 = computeTreeNaturalAspect(node.second);
+      if (node.dir === 'v') {
+        return a1 + a2;
+      }
+      return 1 / ((1 / a1) + (1 / a2));
+    }
+
+    function fitCanvasToViewport({ preserveAspect = true } = {}) {
+      if (!treeRoot || photoList.length === 0) return;
+      if (!paneTop || paneTop.clientWidth <= 0 || paneTop.clientHeight <= 0) return;
+
+      let aspect;
+      if (preserveAspect && canvasWidth > 0 && canvasHeight > 0) {
+        aspect = canvasWidth / canvasHeight;
+      } else if (photoList.length === 1) {
+        aspect = photoList[0].aspect || 1;
+      } else {
+        aspect = computeTreeNaturalAspect(treeRoot);
+      }
+      if (!aspect || !isFinite(aspect) || aspect <= 0) aspect = 1;
+
+      const availW = Math.max(260, paneTop.clientWidth - 88);
+      const availH = Math.max(160, paneTop.clientHeight - 88);
+
+      let targetW, targetH;
+      if (availW / availH > aspect) {
+        targetH = Math.min(760, availH);
+        targetW = Math.round(targetH * aspect);
+      } else {
+        targetW = Math.min(1200, availW);
+        targetH = Math.round(targetW / aspect);
+      }
+
+      if (targetW > 1200) {
+        targetW = 1200;
+        targetH = Math.round(targetW / aspect);
+      }
+      if (targetH > 760) {
+        targetH = 760;
+        targetW = Math.round(targetH * aspect);
+      }
+
+      updateCanvasDimensions(targetW, targetH);
+    }
+
     // 2D Guillotine Partition & Zero Distortion Solver (ORIGINAL ROBUST ALGORITHM)
-    function runTopologyAlgorithm() {
+    function runTopologyAlgorithm(options = {}) {
+      const { resetRatios = false, resetCanvasAspect = true, preserveIfSameTopology = false } = options;
+
       if (photoList.length === 0) {
         layoutRoot.innerHTML = '';
         return;
       }
 
+      const prevTree = treeRoot;
+      const prevSig = prevTree ? getTopologySignature(prevTree) : '';
+      const prevRatios = (!resetRatios && prevTree) ? collectSubtreeRatios(prevTree) : null;
+
       if (photoList.length === 1) {
         treeRoot = { type: 'leaf', id: photoList[0].id, aspect: photoList[0].aspect };
         algoRatioBadge.textContent = `${photoList[0].aspect.toFixed(2)} : 1`;
-        const availW = Math.max(300, paneTop.clientWidth - 70);
-        const availH = Math.max(180, paneTop.clientHeight - 60);
-        let targetW, targetH;
-        if (availW / availH > photoList[0].aspect) {
-          targetH = Math.min(320, availH);
-          targetW = Math.round(targetH * photoList[0].aspect);
-        } else {
-          targetW = Math.min(640, availW);
-          targetH = Math.round(targetW / photoList[0].aspect);
-        }
-        canvasWidth = targetW;
-        canvasHeight = targetH;
-        updateCanvasDimensions(canvasWidth, canvasHeight);
+        const sameSingle = prevSig === getTopologySignature(treeRoot);
+        fitCanvasToViewport({ preserveAspect: !resetCanvasAspect && sameSingle });
         return;
       }
 
@@ -2732,7 +2808,15 @@
         };
       }
 
-      treeRoot = partitionPhotos(photoList);
+      const nextTree = partitionPhotos(photoList);
+      const nextSig = getTopologySignature(nextTree);
+
+      if (preserveIfSameTopology && prevTree && prevSig === nextSig) {
+        renderConstraintLayout();
+        return;
+      }
+
+      treeRoot = nextTree;
 
       function solveZeroDistortionMetrics(node) {
         if (node.type === 'leaf') {
@@ -2755,22 +2839,11 @@
       let naturalAspect = solveZeroDistortionMetrics(treeRoot);
       algoRatioBadge.textContent = `${naturalAspect.toFixed(2)} : 1`;
 
-      // Perfectly adapt canvas size to fit inside paneTop without any scrollbar
-      const availW = Math.max(300, paneTop.clientWidth - 70);
-      const availH = Math.max(180, paneTop.clientHeight - 60);
-
-      let targetW, targetH;
-      if (availW / availH > naturalAspect) {
-        targetH = Math.min(320, availH);
-        targetW = Math.round(targetH * naturalAspect);
-      } else {
-        targetW = Math.min(640, availW);
-        targetH = Math.round(targetW / naturalAspect);
+      if (prevRatios && prevRatios.size > 0) {
+        applyMatchingSubtreeRatios(treeRoot, prevRatios);
       }
 
-      canvasWidth = targetW;
-      canvasHeight = targetH;
-      updateCanvasDimensions(canvasWidth, canvasHeight);
+      fitCanvasToViewport({ preserveAspect: !resetCanvasAspect });
     }
 
     // Dynamic Radius Stylizer for WYSIWYG
@@ -3066,10 +3139,14 @@
       if (isDraggingFreeCard) {
         const dx = e.clientX - freeCardDragStart.mouseX;
         const dy = e.clientY - freeCardDragStart.mouseY;
+        if (!freeCardDragStart.hasMoved) {
+          if (Math.hypot(dx, dy) < 3) return;
+          freeCardDragStart.hasMoved = true;
+        }
         const stageW = freeformStage.clientWidth || 600;
         const stageH = freeformStage.clientHeight || 200;
-        const maxX = stageW - freeCardDragStart.cardW - 8;
-        const maxY = stageH - freeCardDragStart.cardH - 8;
+        const maxX = Math.max(8, stageW - freeCardDragStart.cardW - 8);
+        const maxY = Math.max(8, stageH - freeCardDragStart.cardH - 8);
         isDraggingFreeCard.x = Math.max(8, Math.min(maxX, freeCardDragStart.cardX + dx));
         isDraggingFreeCard.y = Math.max(8, Math.min(maxY, freeCardDragStart.cardY + dy));
         renderFreeCards();
@@ -3118,10 +3195,19 @@
     });
 
     window.addEventListener('pointerup', () => {
-      // WHEN A CARD IS RELEASED IN BOTTOM PANE: AUTOMATICALLY UPDATE TOP COLLAGE!
+      // WHEN A CARD IS RELEASED IN BOTTOM PANE: ONLY RECOMPUTE IF ACTUALLY MOVED
       if (isDraggingFreeCard) {
+        const didMove = freeCardDragStart.hasMoved;
+        const draggedEl = freeCardDragStart.el;
         isDraggingFreeCard = null;
-        runTopologyAlgorithm();
+        freeCardDragStart.hasMoved = false;
+        freeCardDragStart.el = null;
+        if (didMove) {
+          runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: false, preserveIfSameTopology: true });
+        } else {
+          if (draggedEl) draggedEl.classList.remove('z-30');
+          updateSelectionUI();
+        }
       }
       if (isDraggingOuter) {
         isDraggingOuter = null;
@@ -3547,9 +3633,9 @@
       };
     }
 
-    // Auto-resize on window resize
+    // Auto-fit preview on window resize without resetting manual seams or canvas aspect
     window.addEventListener('resize', () => {
-      if (treeRoot) runTopologyAlgorithm();
+      if (treeRoot) fitCanvasToViewport({ preserveAspect: true });
     });
 
     // Initial Load: Preset 3 Photos & Apply Default English
