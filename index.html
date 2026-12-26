@@ -3,22 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>拓撲約束照片排版工作室 (Slide Collage Studio)</title>
+  <title>Slide Collage Studio</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
-    /* Zero-Scroll Dual-Pane Architecture */
+    :root {
+      --bg-app: #111214;
+      --bg-panel: #17181c;
+      --bg-elevated: #1f2127;
+      --bg-active: #2e323c;
+      --bg-hover: #272a32;
+      --bg-well: #131418;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-primary: #eceef2;
+      --text-secondary: #989ca6;
+      --text-muted: #666b76;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --danger: #f43f5e;
+    }
+
+    /* Zero-Scroll Dual-Pane Studio Architecture */
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       height: 100%;
       width: 100%;
       overflow: hidden;
-      background-color: #090d16;
-      color: #f1f5f9;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      -webkit-font-smoothing: antialiased;
       user-select: none;
       -webkit-user-select: none;
     }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
 
     .app-root {
       display: flex;
@@ -26,48 +47,273 @@
       height: 100vh;
       width: 100vw;
       overflow: hidden;
+      background: var(--bg-app);
     }
 
-    /* Fixed 52px Header */
+    /* Fixed 48px Studio Header */
     .app-header {
-      height: 52px;
+      height: 48px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 1.25rem;
-      background-color: rgba(15, 23, 42, 0.95);
-      border-bottom: 1px solid #1e293b;
+      padding: 0 14px;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
       z-index: 50;
     }
 
-    /* Main Horizontal Body (Sidebar + Right Workspace) */
+    .header-divider {
+      width: 1px;
+      height: 18px;
+      background-color: var(--border-subtle);
+      margin: 0 4px;
+    }
+
+    .btn-icon {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .btn-icon:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+    .btn-icon:disabled {
+      opacity: 0.32;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      height: 28px;
+      padding: 0 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s;
+    }
+    .btn-ghost:hover {
+      background-color: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary {
+      height: 28px;
+      padding: 0 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: background-color 0.12s, border-color 0.12s;
+    }
+    .btn-secondary:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      height: 28px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #111214;
+      background-color: #f1f2f5;
+      border: 1px solid #f1f2f5;
+      cursor: pointer;
+      transition: background-color 0.12s, opacity 0.12s;
+    }
+    .btn-primary:hover {
+      background-color: #ffffff;
+    }
+    .btn-primary:active, .btn-secondary:active, .btn-ghost:active, .btn-icon:active {
+      opacity: 0.85;
+    }
+
+    /* Main Horizontal Body */
     .workspace-body {
       display: flex;
       flex: 1 1 0%;
-      height: calc(100vh - 52px);
+      height: calc(100vh - 48px);
       width: 100vw;
       overflow: hidden;
     }
 
-    /* Left Sidebar: Strictly 320px, scrollable internally */
+    /* Left Inspector Sidebar: 272px, hairline-divided sections */
     .sidebar-panel {
-      width: 320px;
-      min-width: 300px;
-      max-width: 340px;
+      width: 272px;
+      min-width: 260px;
+      max-width: 284px;
       flex-shrink: 0;
       height: 100%;
       overflow-y: auto;
-      background-color: rgba(15, 23, 42, 0.85);
-      border-right: 1px solid #1e293b;
-      padding: 1rem;
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
-      gap: 1rem;
       z-index: 20;
     }
+    .sidebar-panel::-webkit-scrollbar { width: 6px; }
+    .sidebar-panel::-webkit-scrollbar-track { background: transparent; }
+    .sidebar-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+    }
+    .sidebar-panel::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
 
-    /* Right Dual-Pane Area: Contains Top (Collage) & Bottom (Staging) */
+    .sidebar-section {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .section-heading {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .field-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Segmented Controls & Flat Inspector Buttons */
+    .seg-track {
+      display: grid;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 7px;
+      background-color: var(--bg-well);
+      border: 1px solid var(--border-subtle);
+    }
+    .seg-btn {
+      padding: 5px 6px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.12s, color 0.12s;
+    }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.is-active {
+      background-color: var(--bg-active);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .inspector-btn {
+      padding: 7px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.12s, border-color 0.12s;
+    }
+    .inspector-btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .ratio-reset-btn {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--accent-hover);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 4px;
+      transition: background-color 0.12s;
+    }
+    .ratio-reset-btn:hover {
+      background-color: rgba(59, 130, 246, 0.14);
+    }
+
+    /* Custom Minimal Range Sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #eceef2;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.12s;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #ffffff;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #eceef2;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    /* Right Dual-Pane Workspace */
     .dual-pane-container {
       flex: 1 1 0%;
       min-width: 0;
@@ -75,62 +321,98 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background-image: radial-gradient(#1e293b 1px, transparent 1px);
-      background-size: 20px 20px;
+      background-color: var(--bg-app);
     }
 
     /* Top Pane: Real-time Collage Canvas */
     #paneTop {
-      flex: 1 1 54%;
+      flex: 1 1 56%;
       min-height: 240px;
       position: relative;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1.5rem;
+      padding: 28px 24px 20px;
+    }
+
+    #outerBoundingBox {
+      position: relative;
+      padding: 8px;
+      background-color: #181a1f;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
     }
 
     /* Middle Separator Bar */
     .middle-separator {
-      height: 32px;
+      height: 36px;
       flex-shrink: 0;
-      background-color: rgba(15, 23, 42, 0.9);
-      border-top: 1px solid #1e293b;
-      border-bottom: 1px solid #1e293b;
+      background-color: var(--bg-panel);
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 1rem;
+      padding: 0 16px;
       z-index: 15;
     }
 
-    /* Bottom Pane: Card Staging Area */
+    /* Bottom Pane: Photo Pool Staging Area */
     #paneBottom {
-      flex: 1 1 46%;
+      flex: 1 1 44%;
       min-height: 200px;
       position: relative;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      padding: 0.75rem 1.25rem 1rem;
+      padding: 12px 16px 14px;
+      background-color: var(--bg-app);
     }
 
-    /* 1D Seams */
+    #freeformStage {
+      background-color: var(--bg-well);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 8px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    /* 1D Seams: Invisible idle, crisp blue line on hover/drag */
     .seam-v { cursor: col-resize; touch-action: none; }
     .seam-h { cursor: row-resize; touch-action: none; }
-    .seam-hover:hover, .seam-active {
-      background-color: #3b82f6 !important;
-      opacity: 1 !important;
-      box-shadow: 0 0 12px rgba(59, 130, 246, 0.9);
+    .seam-hover {
+      background-color: transparent;
+      transition: background-color 0.12s;
     }
+    .seam-hover:hover, .seam-active {
+      background-color: rgba(59, 130, 246, 0.85) !important;
+    }
+
+    /* Sleek Outer Resize Handles */
     .outer-handle-e { cursor: e-resize; }
     .outer-handle-s { cursor: s-resize; }
     .outer-handle-se { cursor: se-resize; }
+    .handle-pill {
+      background-color: rgba(255, 255, 255, 0.22);
+      transition: background-color 0.12s, transform 0.12s;
+    }
+    .outer-handle-e:hover .handle-pill,
+    .outer-handle-s:hover .handle-pill,
+    .outer-handle-se:hover .handle-corner {
+      background-color: var(--accent);
+      border-color: var(--accent);
+    }
+    .handle-corner {
+      border-right: 2px solid rgba(255, 255, 255, 0.35);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.35);
+      background: transparent !important;
+      transition: border-color 0.12s;
+    }
+
     .slot-pan-active { cursor: grab; }
     .slot-pan-active:active { cursor: grabbing; }
 
-    /* Ghost Crop Overlay (暗角透視) */
+    /* Ghost Crop Overlay */
     #ghostCropBox {
       position: absolute;
       pointer-events: none;
@@ -138,35 +420,32 @@
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
-      opacity: 0.38;
-      border: 1.5px dashed rgba(245, 158, 11, 0.9);
-      box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
-      border-radius: 4px;
+      opacity: 0.3;
+      border: 1px dashed rgba(245, 158, 11, 0.85);
+      border-radius: 3px;
       display: none;
       transition: opacity 0.12s ease-out;
     }
 
-    /* Minimap Viewport Navigator */
+    /* Minimap Viewport Navigator (positioned left of delete button) */
     .slot-minimap {
       position: absolute;
-      top: 0.45rem;
-      right: 0.45rem;
-      width: 54px;
-      height: 36px;
+      top: 6px;
+      right: 30px;
+      width: 48px;
+      height: 32px;
       border-radius: 4px;
-      border: 1px solid rgba(6, 182, 212, 0.65);
-      background-color: rgba(2, 6, 23, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background-color: rgba(12, 13, 17, 0.88);
       backdrop-filter: blur(4px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
       overflow: hidden;
       pointer-events: none;
-      z-index: 28;
+      z-index: 26;
     }
     .slot-minimap-viewport {
       position: absolute;
-      border: 1.5px solid #22d3ee;
-      background: rgba(34, 211, 238, 0.28);
-      box-shadow: 0 0 6px rgba(34, 211, 238, 0.6);
+      border: 1.5px solid #60a5fa;
+      background: rgba(59, 130, 246, 0.24);
       border-radius: 1px;
     }
 
@@ -175,124 +454,136 @@
       position: absolute;
       touch-action: none;
       user-select: none;
-      transition: box-shadow 0.15s, border-color 0.15s;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      background-color: var(--bg-elevated);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.12s, box-shadow 0.12s;
     }
     .free-card:hover {
-      border-color: #38bdf8 !important;
-      box-shadow: 0 8px 20px -4px rgba(56, 189, 248, 0.4);
+      border-color: rgba(255, 255, 255, 0.35);
     }
     .free-card.is-selected {
-      border-color: #38bdf8 !important;
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.7);
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 1px var(--accent), 0 6px 16px rgba(0, 0, 0, 0.45);
     }
     .drag-over-active {
-      border-color: #38bdf8 !important;
-      background-color: rgba(14, 165, 233, 0.12) !important;
+      border: 1.5px dashed var(--accent) !important;
+      background-color: rgba(59, 130, 246, 0.06) !important;
     }
 
-    /* Multi-Selection Highlights & Toolbar */
+    /* Slot Selection Highlight (clean flat outline, zero neon) */
     .slot-cell.slot-selected {
-      outline: 2px solid #22d3ee;
-      outline-offset: -1px;
-      box-shadow: 0 0 18px rgba(34, 211, 238, 0.6) !important;
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
       z-index: 25 !important;
     }
+
     #multiSelectToolbar {
-      animation: toolbarSlideIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: toolbarSlideIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
     }
     @keyframes toolbarSlideIn {
-      from { opacity: 0; transform: translateY(-8px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* Context Menu Animation */
     #customContextMenu {
-      animation: menuPop 0.12s ease-out;
+      animation: menuPop 0.1s ease-out;
       transform-origin: top left;
+      background-color: rgba(25, 27, 33, 0.96);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(12px);
     }
     @keyframes menuPop {
-      from { opacity: 0; transform: scale(0.92); }
+      from { opacity: 0; transform: scale(0.95); }
       to { opacity: 1; transform: scale(1); }
     }
 
-    /* Toast */
+    /* Quiet Studio Toasts */
     #toastContainer {
       position: fixed;
-      top: 1rem;
-      right: 1.25rem;
+      bottom: 16px;
+      right: 18px;
       z-index: 100;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 6px;
       pointer-events: none;
     }
     .toast-msg {
       pointer-events: auto;
-      padding: 0.6rem 1rem;
-      border-radius: 0.6rem;
-      font-size: 0.75rem;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
       font-weight: 500;
-      box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.6);
+      color: var(--text-primary);
+      background-color: rgba(28, 30, 37, 0.96);
+      border: 1px solid var(--border-strong);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      animation: toastIn 0.2s ease-out;
-      transition: opacity 0.3s, transform 0.3s;
+      gap: 8px;
+      animation: toastIn 0.16s ease-out;
+      transition: opacity 0.25s, transform 0.25s;
     }
     @keyframes toastIn {
-      from { opacity: 0; transform: translateY(-8px) scale(0.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans select-none overflow-hidden">
+<body class="overflow-hidden">
 
   <!-- Toast Notifications -->
   <div id="toastContainer"></div>
 
   <!-- Custom Context Menu -->
-  <div id="customContextMenu" class="fixed z-50 bg-slate-900/95 backdrop-blur-md border border-slate-700 rounded-xl shadow-2xl py-1 px-1 min-w-[170px] text-xs text-slate-200 hidden select-none">
-    <div id="ctxPhotoName" class="px-2.5 py-1 text-[10px] font-mono text-cyan-400 border-b border-slate-800 font-semibold truncate mb-1">
+  <div id="customContextMenu" class="fixed z-50 rounded-lg shadow-2xl p-1 min-w-[176px] text-xs hidden select-none" style="color: var(--text-primary);">
+    <div id="ctxPhotoName" class="px-2.5 py-1 text-[10px] font-mono border-b truncate mb-1" style="color: var(--text-secondary); border-color: var(--border-subtle);">
       Photo
     </div>
 
-    <!-- Multi-Select Alignment Options (Visible when >= 2 selected) -->
-    <div id="ctxMultiActions" class="hidden border-b border-slate-800 pb-1 mb-1">
-      <button id="ctxBtnShareWidth" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-cyan-300 flex items-center gap-2 transition cursor-pointer">
-        <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h8m0 0l-3-3m3 3l-3 3m-8 7h8m0 0l-3-3m3 3l-3 3M4 4v16m16-16v16"/></svg>
+    <!-- Multi-Select Alignment Options -->
+    <div id="ctxMultiActions" class="hidden border-b pb-1 mb-1" style="border-color: var(--border-subtle);">
+      <button id="ctxBtnShareWidth" class="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.07] flex items-center gap-2 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h8m0 0l-3-3m3 3l-3 3m-8 7h8m0 0l-3-3m3 3l-3 3M4 4v16m16-16v16"/></svg>
         <span id="lblCtxShareWidth" class="font-medium">Equal Width</span>
       </button>
-      <button id="ctxBtnShareHeight" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-indigo-300 flex items-center gap-2 transition cursor-pointer">
-        <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8v8m0 0l-3-3m3 3l3-3m7-8v8m0 0l-3-3m3 3l3-3M4 4h16m-16 16h16"/></svg>
+      <button id="ctxBtnShareHeight" class="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.07] flex items-center gap-2 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 8v8m0 0l-3-3m3 3l3-3m7-8v8m0 0l-3-3m3 3l3-3M4 4h16m-16 16h16"/></svg>
         <span id="lblCtxShareHeight" class="font-medium">Equal Height</span>
       </button>
     </div>
-    
-    <!-- Delete Option -->
-    <button id="ctxBtnDelete" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-950/80 hover:text-rose-300 text-rose-400 flex items-center justify-between transition group cursor-pointer">
-      <span class="flex items-center gap-2">
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-        <span id="lblCtxDelete" class="font-medium">Delete</span>
-      </span>
-      <span class="text-[9px] font-mono text-rose-500/80 group-hover:text-rose-300">Del</span>
-    </button>
 
     <!-- Rotate 90 deg Option -->
-    <button id="ctxBtnRotate" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 flex items-center gap-2 transition cursor-pointer">
-      <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+    <button id="ctxBtnRotate" class="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.07] flex items-center gap-2 transition cursor-pointer">
+      <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
       <span id="lblCtxRotate">Rotate 90°</span>
     </button>
 
     <!-- Reset Focus Pan & Zoom -->
-    <button id="ctxBtnResetPan" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 flex items-center gap-2 transition cursor-pointer">
-      <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
-      <span id="lblCtxResetPan">Reset Focus & Zoom (100%)</span>
+    <button id="ctxBtnResetPan" class="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.07] flex items-center gap-2 transition cursor-pointer">
+      <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+      <span id="lblCtxResetPan">Reset Focus & Zoom</span>
     </button>
 
     <!-- Replace Image File -->
-    <button id="ctxBtnReplace" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-slate-200 flex items-center gap-2 transition cursor-pointer">
-      <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+    <button id="ctxBtnReplace" class="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.07] flex items-center gap-2 transition cursor-pointer">
+      <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
       <span id="lblCtxReplace">Replace Image...</span>
+    </button>
+
+    <div class="my-1 border-t" style="border-color: var(--border-subtle);"></div>
+
+    <!-- Delete Option -->
+    <button id="ctxBtnDelete" class="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-rose-500/15 text-rose-400 flex items-center justify-between transition cursor-pointer">
+      <span class="flex items-center gap-2">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        <span id="lblCtxDelete" class="font-medium">Delete</span>
+      </span>
+      <span class="text-[10px] font-mono opacity-60">Del</span>
     </button>
   </div>
 
@@ -300,265 +591,247 @@
   <input type="file" id="replaceFileInput" accept="image/*" style="display: none;">
 
   <div class="app-root">
-    <!-- Top Header -->
+    <!-- Top Header (48px) -->
     <header class="app-header">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-md shadow-blue-500/25">
-          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+      <div class="flex items-center gap-3">
+        <!-- Brand Mark (minimal monochrome grid icon) -->
+        <div class="flex items-center gap-2.5">
+          <svg class="w-4 h-4" style="color: var(--text-primary);" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <rect x="1" y="1" width="6" height="14" rx="1.2" opacity="0.92"></rect>
+            <rect x="9" y="1" width="6" height="6" rx="1.2" opacity="0.6"></rect>
+            <rect x="9" y="9" width="6" height="6" rx="1.2" opacity="0.4"></rect>
           </svg>
+          <h1 class="text-[13px] font-semibold tracking-[-0.01em]" style="color: var(--text-primary);">Slide Collage Studio</h1>
         </div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-xs font-bold text-white tracking-wide">Slide Collage Studio</h1>
-          <span id="headerSubBadge" class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-700 text-emerald-300 font-mono">Topology Grid</span>
+
+        <div class="header-divider"></div>
+
+        <!-- Undo / Redo -->
+        <div class="flex items-center gap-0.5">
+          <button id="btnUndo" type="button" disabled class="btn-icon" title="Undo (Ctrl+Z)" aria-label="Undo">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4"/></svg>
+          </button>
+          <button id="btnRedo" type="button" disabled class="btn-icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M21 10H11a5 5 0 00-5 5v2m15-7l-4-4m4 4l-4 4"/></svg>
+          </button>
         </div>
       </div>
 
-      <!-- Quick Action Buttons -->
+      <!-- Right Actions -->
       <div class="flex items-center gap-2">
-        <!-- Undo / Redo Buttons -->
-        <div class="flex items-center gap-1 mr-1">
-          <button id="btnUndo" type="button" disabled class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1 active:scale-95 cursor-pointer" title="Undo (Ctrl+Z)" aria-label="Undo">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4"/></svg>
-          </button>
-          <button id="btnRedo" type="button" disabled class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1 active:scale-95 cursor-pointer" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a5 5 0 00-5 5v2m15-7l-4-4m4 4l-4 4"/></svg>
-          </button>
-        </div>
+        <button id="btnHelpModal" type="button" class="btn-icon" title="Shortcuts" aria-label="Shortcuts">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </button>
 
-        <!-- Language Switcher -->
-        <button id="btnLangToggle" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 active:scale-95 cursor-pointer" title="Switch Language / 切換語言">
-          <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+        <button id="btnLangToggle" type="button" class="btn-ghost tabular-nums" title="Switch language">
           <span id="langToggleText">繁中</span>
         </button>
 
-        <!-- Native Upload Button in Header -->
-        <label for="multiFileInput" class="py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+        <div class="header-divider"></div>
+
+        <label for="multiFileInput" class="btn-secondary">
+          <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
           <span id="lblBtnImport">Import</span>
           <input type="file" id="multiFileInput" accept="image/*" multiple style="display: none;">
         </label>
 
-        <!-- Export PNG Button -->
-        <button id="btnExport" class="py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow-md shadow-emerald-600/30 active:scale-95 cursor-pointer" title="Export High-Res PNG">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          <span id="lblBtnExportPng">PNG</span>
+        <button id="btnExportPdf" type="button" class="btn-secondary" title="Export tight PDF for Overleaf / LaTeX">
+          <span id="lblBtnExportPdf">PDF</span>
         </button>
 
-        <!-- Export PDF Button (Overleaf / LaTeX) -->
-        <button id="btnExportPdf" class="py-1.5 px-3 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow-md shadow-violet-600/30 active:scale-95 cursor-pointer" title="Export Tight PDF for Overleaf / LaTeX">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          <span id="lblBtnExportPdf">PDF (Overleaf)</span>
+        <button id="btnExport" type="button" class="btn-primary" title="Export high-resolution PNG">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span id="lblBtnExportPng">Export PNG</span>
         </button>
       </div>
     </header>
 
     <!-- Workspace Body -->
     <div class="workspace-body">
-      <!-- Left Sidebar (320px) -->
+      <!-- Left Inspector Sidebar (272px) -->
       <aside class="sidebar-panel">
-        <!-- Quick Topology Switcher -->
-        <div>
-          <label id="lblTopology" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Layout</label>
+        <!-- Section 1: Layout -->
+        <div class="sidebar-section">
+          <div class="section-heading">
+            <span id="lblTopology">Layout</span>
+            <span class="flex items-center gap-1.5 font-normal">
+              <span id="lblOptimalRatio" class="text-[10px]" style="color: var(--text-muted);">Optimal</span>
+              <span id="algoRatioBadge" class="text-[11px] font-mono tabular-nums" style="color: var(--text-secondary);">1.45:1</span>
+              <button id="btnResetOptimalRatio" type="button" class="ratio-reset-btn" title="Fit canvas to natural aspect ratio">Reset</button>
+            </span>
+          </div>
           <div class="grid grid-cols-2 gap-1.5" id="topologyButtonsContainer">
             <!-- Dynamically populated -->
           </div>
         </div>
 
-        <!-- Inferred Ratio Info -->
-        <div class="p-2.5 bg-slate-900/90 rounded-lg border border-slate-800 shadow-inner text-xs">
-          <div class="flex items-center justify-between font-semibold text-slate-300">
-            <span id="lblOptimalRatio">Optimal Ratio</span>
-            <span id="algoRatioBadge" class="text-emerald-400 font-mono font-bold text-[11px] bg-emerald-950/80 px-1.5 py-0.5 rounded border border-emerald-800">1.45 : 1</span>
+        <!-- Section 2: Geometry -->
+        <div class="sidebar-section space-y-3">
+          <div class="section-heading" style="margin-bottom: 2px;">
+            <span id="lblSpacing">Geometry</span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span id="lblGap" style="color: var(--text-secondary);">Gap</span>
+              <span id="gapVal" class="font-mono tabular-nums" style="color: var(--text-primary);">10px</span>
+            </div>
+            <input id="gapSlider" type="range" min="0" max="28" value="10" class="studio-slider">
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span id="lblRadius" style="color: var(--text-secondary);">Radius</span>
+              <span id="radiusVal" class="font-mono tabular-nums" style="color: var(--text-primary);">0px</span>
+            </div>
+            <input id="radiusSlider" type="range" min="0" max="24" value="0" class="studio-slider">
           </div>
         </div>
 
-        <!-- Gap & Radius -->
-        <div class="space-y-2.5">
-          <label id="lblSpacing" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Spacing & Radius</label>
-          <div>
-            <div class="flex justify-between text-xs text-slate-400 mb-1">
-              <span id="lblGap">Gap</span>
-              <span id="gapVal" class="text-cyan-400 font-mono font-bold">10px</span>
-            </div>
-            <input id="gapSlider" type="range" min="0" max="28" value="10" class="w-full accent-cyan-500 bg-slate-800 h-1.5 rounded cursor-pointer">
+        <!-- Section 3: Inspector Overlays -->
+        <div class="sidebar-section">
+          <div class="section-heading">
+            <span id="lblCropInspector">Inspector</span>
           </div>
-          <div>
-            <div class="flex justify-between text-xs text-slate-400 mb-1">
-              <span id="lblRadius">Radius</span>
-              <span id="radiusVal" class="text-cyan-400 font-mono font-bold">0px</span>
-            </div>
-            <input id="radiusSlider" type="range" min="0" max="24" value="0" class="w-full accent-cyan-500 bg-slate-800 h-1.5 rounded cursor-pointer">
-          </div>
-        </div>
-
-        <!-- Export Background Settings -->
-        <div class="space-y-1.5">
-          <label id="lblBg" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Background</label>
-          <div class="grid grid-cols-3 gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-[11px]">
-            <button id="btnBgTransparent" type="button" class="py-1 px-1.5 rounded font-medium bg-blue-600 text-white transition text-center truncate">
-              Transparent
+          <div class="seg-track grid-cols-2">
+            <button id="btnToggleCropBadges" type="button" class="seg-btn is-active">
+              <svg class="w-3.5 h-3.5 shrink-0 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 2v14a2 2 0 002 2h14M18 22V8a2 2 0 00-2-2H2"/></svg>
+              <span id="lblCropBadges">Crop HUD</span>
             </button>
-            <button id="btnBgDark" type="button" class="py-1 px-1.5 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate">
-              Dark
-            </button>
-            <button id="btnBgWhite" type="button" class="py-1 px-1.5 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate">
-              White
+            <button id="btnToggleMinimap" type="button" class="seg-btn">
+              <svg class="w-3.5 h-3.5 shrink-0 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+              <span id="lblMinimap">Minimap</span>
             </button>
           </div>
         </div>
 
-        <!-- Export Resolution Mode Settings -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label id="lblRes" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Resolution</label>
-            <span id="resModeBadge" class="text-[9px] font-mono text-cyan-400 font-bold bg-cyan-950/80 px-1.5 py-0.5 rounded border border-cyan-800">1:1 Native</span>
+        <!-- Section 4: Export (Background + Resolution unified, fixed closing div) -->
+        <div class="sidebar-section space-y-3">
+          <div class="section-heading" style="margin-bottom: 2px;">
+            <span id="lblExportSection">Export</span>
+            <span id="resModeBadge" class="text-[10px] font-mono font-normal tabular-nums" style="color: var(--text-muted);">1:1 Native</span>
           </div>
-          <div class="grid grid-cols-4 gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-[10px]">
-            <button id="btnResNative" type="button" class="py-1 px-1 rounded font-medium bg-blue-600 text-white transition text-center truncate">
-              Native
-            </button>
-            <button id="btnRes4K" type="button" class="py-1 px-1 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate">
-              4K
-            </button>
-            <button id="btnRes2K" type="button" class="py-1 px-1 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate">
-              2K
-            </button>
-            <button id="btnRes1080P" type="button" class="py-1 px-1 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate">
-              1080P
-            </button>
-          </div>
-          <!-- Dynamic Resolution Estimation Badge -->
-          <div class="p-2 bg-slate-900/70 rounded-lg border border-slate-800 text-[10px] space-y-0.5">
-            <div class="flex items-center justify-between">
-              <span id="lblResEst" class="text-slate-400">Output:</span>
-              <span id="exportResEst" class="font-mono text-emerald-400 font-bold text-[11px]">Calculating...</span>
-            </div>
-            <div id="exportResSubtext" class="text-[9px] text-slate-500 truncate">
-              Full native resolution (100% detail)
+
+          <div class="space-y-1.5">
+            <span id="lblBg" class="field-label block">Background</span>
+            <div class="seg-track grid-cols-3">
+              <button id="btnBgTransparent" type="button" class="seg-btn is-active">Transparent</button>
+              <button id="btnBgDark" type="button" class="seg-btn">Dark</button>
+              <button id="btnBgWhite" type="button" class="seg-btn">White</button>
             </div>
           </div>
-        <!-- Crop Inspector & Minimap Toggle -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between">
-            <label id="lblCropInspector" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Crop & Minimap</label>
-            <span id="badgeCropInspect" class="text-[9px] font-mono text-cyan-400 font-bold bg-cyan-950/80 px-1.5 py-0.5 rounded border border-cyan-800">HUD</span>
+
+          <div class="space-y-1.5">
+            <span id="lblRes" class="field-label block">Resolution</span>
+            <div class="seg-track grid-cols-4">
+              <button id="btnResNative" type="button" class="seg-btn is-active">Native</button>
+              <button id="btnRes4K" type="button" class="seg-btn">4K</button>
+              <button id="btnRes2K" type="button" class="seg-btn">2K</button>
+              <button id="btnRes1080P" type="button" class="seg-btn">1080P</button>
+            </div>
           </div>
-          <div class="grid grid-cols-2 gap-1 bg-slate-900/90 p-1 rounded-lg border border-slate-800 text-[10px]">
-            <button id="btnToggleCropBadges" type="button" class="py-1 px-1 rounded font-medium bg-blue-600 text-white transition text-center truncate cursor-pointer">
-              <span id="lblCropBadges">✂️ Crop HUD</span>
+
+          <div class="flex items-center justify-between text-[11px] pt-0.5">
+            <span id="lblResEst" style="color: var(--text-muted);">Output</span>
+            <span id="exportResEst" class="font-mono tabular-nums" style="color: var(--text-secondary);">-- × --</span>
+          </div>
+          <div id="exportResSubtext" class="sr-only">Full native resolution (100% detail)</div>
+        </div>
+
+        <!-- Section 5: Presets (compact 3-column row) -->
+        <div class="sidebar-section">
+          <div class="section-heading">
+            <span id="lblPresets">Presets</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btnPreset3" type="button" class="inspector-btn" title="3-Photo (1 Left + 2 Right)">
+              <span id="lblPreset3">3 Left</span>
             </button>
-            <button id="btnToggleMinimap" type="button" class="py-1 px-1 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate cursor-pointer">
-              <span id="lblMinimap">🗺️ Minimap</span>
+            <button id="btnPreset3Reverse" type="button" class="inspector-btn" title="3-Photo (2 Left + 1 Right)">
+              <span id="lblPreset3Rev">3 Right</span>
+            </button>
+            <button id="btnPreset4" type="button" class="inspector-btn" title="4-Photo Grid">
+              <span id="lblPreset4">4 Grid</span>
             </button>
           </div>
         </div>
 
-        <!-- Presets -->
-        <div>
-          <label id="lblPresets" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Presets</label>
-          <div class="grid grid-cols-1 gap-1.5">
-            <button id="btnPreset3" class="w-full py-1.5 px-2.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 text-xs text-slate-200 transition text-left flex items-center justify-between">
-              <span id="lblPreset3">3-Photo (1 Left + 2 Right)</span>
-              <span class="text-cyan-400 font-mono text-[9px] bg-slate-900 px-1 py-0.5 rounded">3P</span>
-            </button>
-            <button id="btnPreset3Reverse" class="w-full py-1.5 px-2.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 text-xs text-slate-200 transition text-left flex items-center justify-between">
-              <span id="lblPreset3Rev">3-Photo (2 Left + 1 Right)</span>
-              <span class="text-cyan-400 font-mono text-[9px] bg-slate-900 px-1 py-0.5 rounded">3P</span>
-            </button>
-            <button id="btnPreset4" class="w-full py-1.5 px-2.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 text-xs text-slate-200 transition text-left flex items-center justify-between">
-              <span id="lblPreset4">4-Photo Grid</span>
-              <span class="text-cyan-400 font-mono text-[9px] bg-slate-900 px-1 py-0.5 rounded">4P</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Footer Actions (Shortcuts & Clear) -->
-        <div class="flex items-center gap-2 mt-auto pt-2 border-t border-slate-800/80">
-          <button id="btnHelpModal" type="button" class="flex-1 py-1.5 px-2 rounded-lg border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-            <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span id="lblBtnHelp">Shortcuts</span>
-          </button>
-          <button id="btnClearPhotos" type="button" class="flex-1 py-1.5 px-2 rounded-lg border border-rose-900/40 hover:border-rose-700/80 text-rose-400 hover:text-rose-200 hover:bg-rose-950/30 text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-            <span id="lblBtnClear">Clear</span>
+        <!-- Sidebar Footer -->
+        <div class="mt-auto p-3 border-t" style="border-color: var(--border-subtle);">
+          <button id="btnClearPhotos" type="button" class="w-full py-1.5 px-2.5 rounded-md text-xs font-medium text-[#989ca6] hover:text-rose-400 hover:bg-rose-500/10 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <span id="lblBtnClear">Clear Canvas</span>
           </button>
         </div>
       </aside>
 
-      <!-- Right Dual-Pane Area -->
+      <!-- Right Dual-Pane Workspace -->
       <div class="dual-pane-container">
-        
-        <!-- PANE TOP: Real-time Collage Canvas (Fits fully without scrolling) -->
+
+        <!-- PANE TOP: Real-time Collage Canvas -->
         <div id="paneTop">
-          <!-- Floating Multi-Select Action Toolbar (Top-Right of Canvas Pane) -->
-          <div id="multiSelectToolbar" class="absolute top-3 right-4 z-40 hidden items-center gap-2 bg-slate-900/95 backdrop-blur-md border border-cyan-500/50 shadow-2xl rounded-xl px-3 py-1.5 text-xs text-white transition-all select-none">
-            <div class="flex items-center gap-1.5 font-medium text-cyan-300">
-              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-              <span id="multiSelectCount">2 Selected</span>
-            </div>
-            <div class="h-4 w-px bg-slate-700 mx-1"></div>
-            <button id="btnShareWidth" type="button" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium flex items-center gap-1.5 transition active:scale-95 shadow cursor-pointer" title="Balance Width Evenly">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h8m0 0l-3-3m3 3l-3 3m-8 7h8m0 0l-3-3m3 3l-3 3M4 4v16m16-16v16"/></svg>
+          <!-- Floating Multi-Select Action Bar -->
+          <div id="multiSelectToolbar" class="absolute top-3 right-4 z-40 hidden items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs shadow-xl select-none" style="background: rgba(25, 27, 33, 0.96); border: 1px solid var(--border-strong); backdrop-filter: blur(12px);">
+            <span id="multiSelectCount" class="px-1.5 text-[11px] font-medium tabular-nums" style="color: var(--text-secondary);">2 Selected</span>
+            <div class="h-3.5 w-px" style="background: var(--border-subtle);"></div>
+            <button id="btnShareWidth" type="button" class="px-2 py-1 rounded-md text-[11px] font-medium text-[#eceef2] hover:bg-white/10 flex items-center gap-1.5 transition cursor-pointer" title="Balance width evenly">
+              <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h8m0 0l-3-3m3 3l-3 3m-8 7h8m0 0l-3-3m3 3l-3 3M4 4v16m16-16v16"/></svg>
               <span id="lblShareWidth">Equal Width</span>
             </button>
-            <button id="btnShareHeight" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium flex items-center gap-1.5 transition active:scale-95 shadow cursor-pointer" title="Balance Height Evenly">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8v8m0 0l-3-3m3 3l3-3m7-8v8m0 0l-3-3m3 3l3-3M4 4h16m-16 16h16"/></svg>
+            <button id="btnShareHeight" type="button" class="px-2 py-1 rounded-md text-[11px] font-medium text-[#eceef2] hover:bg-white/10 flex items-center gap-1.5 transition cursor-pointer" title="Balance height evenly">
+              <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 8v8m0 0l-3-3m3 3l3-3m7-8v8m0 0l-3-3m3 3l3-3M4 4h16m-16 16h16"/></svg>
               <span id="lblShareHeight">Equal Height</span>
             </button>
-            <button id="btnClearSelection" type="button" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition cursor-pointer" title="Deselect">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <button id="btnClearSelection" type="button" class="p-1 rounded-md text-[#989ca6] hover:text-white hover:bg-white/10 transition cursor-pointer" title="Clear selection">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
           </div>
 
-          <!-- Multi-Select Tip in Top-Right when <= 1 photo selected -->
-          <div id="multiSelectHint" class="absolute top-3 right-4 z-20 hidden md:flex items-center gap-1.5 text-[10px] text-slate-400 bg-slate-900/80 border border-slate-800/80 rounded-lg px-2.5 py-1 backdrop-blur select-none pointer-events-none">
-            <span class="text-cyan-400 font-bold">Shift</span> or <span class="text-cyan-400 font-bold">Ctrl</span> + click to select multiple
-          </div>
-
-          <div id="outerBoundingBox" class="relative shadow-2xl p-2.5 bg-slate-900 border-2 border-slate-700/80 select-none">
-            <div id="layoutRoot" class="relative w-full h-full overflow-hidden bg-slate-950">
+          <div id="outerBoundingBox" class="select-none">
+            <div id="layoutRoot" class="relative w-full h-full overflow-hidden bg-[#0c0d10]">
               <!-- Rendered via Tree -->
             </div>
             <!-- Ghost Crop Overlay for Active Pan/Zoom -->
             <div id="ghostCropBox"></div>
 
-            <!-- Outer Resize Handles -->
-            <div id="handleE" class="outer-handle-e absolute top-1/2 -right-3 -translate-y-1/2 w-5 h-10 rounded-md bg-blue-600 border border-blue-400 flex items-center justify-center opacity-85 hover:opacity-100 transition shadow-lg z-20" title="Drag to adjust width">
-              <div class="w-0.5 h-3 bg-white/80 rounded-full"></div>
+            <!-- Minimal Outer Resize Handles -->
+            <div id="handleE" class="outer-handle-e absolute top-1/2 -right-3 -translate-y-1/2 w-3 h-10 flex items-center justify-center z-20" title="Drag to adjust width">
+              <div class="handle-pill w-1 h-7 rounded-full"></div>
             </div>
-            <div id="handleS" class="outer-handle-s absolute -bottom-3 left-1/2 -translate-x-1/2 w-10 h-5 rounded-md bg-blue-600 border border-blue-400 flex items-center justify-center opacity-85 hover:opacity-100 transition shadow-lg z-20" title="Drag to adjust height">
-              <div class="h-0.5 w-3 bg-white/80 rounded-full"></div>
+            <div id="handleS" class="outer-handle-s absolute -bottom-3 left-1/2 -translate-x-1/2 h-3 w-10 flex items-center justify-center z-20" title="Drag to adjust height">
+              <div class="handle-pill h-1 w-7 rounded-full"></div>
             </div>
-            <div id="handleSE" class="outer-handle-se absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-md bg-cyan-500 border border-cyan-300 flex items-center justify-center opacity-90 hover:opacity-100 transition shadow-lg z-20" title="Drag to resize aspect">
-              <div class="w-1.5 h-1.5 border-r border-b border-white"></div>
+            <div id="handleSE" class="outer-handle-se absolute -bottom-2 -right-2 w-4 h-4 flex items-end justify-end z-20" title="Drag to resize canvas">
+              <div class="handle-corner w-2.5 h-2.5 rounded-br-[2px]"></div>
             </div>
 
-            <!-- Floating Dimension Label -->
-            <div class="absolute -top-7 left-1 text-[10px] font-mono text-slate-300 bg-slate-900/90 px-2 py-0.5 rounded border border-slate-700 shadow">
-              <span id="badgeW" class="text-white font-bold">580</span> × <span id="badgeH" class="text-white font-bold">400</span> px • <span id="badgeRatio" class="text-cyan-400 font-bold">1.45</span>:1
+            <!-- Quiet Dimension Readout -->
+            <div class="absolute -top-6 left-0 text-[11px] font-mono tabular-nums" style="color: var(--text-muted);">
+              <span id="badgeW" style="color: var(--text-secondary);">580</span> × <span id="badgeH" style="color: var(--text-secondary);">400</span> · <span id="badgeRatio">1.45</span>:1
             </div>
           </div>
         </div>
 
-        <!-- MIDDLE SEPARATOR BAR -->
+        <!-- MIDDLE SEPARATOR BAR (36px) -->
         <div class="middle-separator">
-          <div class="flex items-center gap-2 text-xs text-slate-300">
-            <svg class="w-3.5 h-3.5 text-cyan-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <span id="lblStagingTitle" class="font-medium text-slate-200">Photo Pool</span>
+          <div class="flex items-center gap-2 text-xs">
+            <span id="lblStagingTitle" class="font-medium" style="color: var(--text-primary);">Photo Pool</span>
+            <span id="poolPhotoCount" class="text-[11px] font-mono tabular-nums px-1.5 py-0.2 rounded" style="color: var(--text-muted); background: var(--bg-elevated);">0</span>
+          </div>
+
+          <div id="multiSelectHint" class="hidden md:flex items-center gap-1 text-[11px] pointer-events-none" style="color: var(--text-muted);">
+            Shift / Ctrl + click to multi-select
           </div>
 
           <!-- View Mode Toggles -->
-          <div class="flex items-center gap-1.5 bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[10px]">
-            <button id="btnViewSplit" class="px-2 py-0.5 rounded font-medium bg-blue-600 text-white transition">Split</button>
-            <button id="btnViewFocusTop" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition">Canvas</button>
-            <button id="btnViewFocusBottom" class="px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition">Pool</button>
+          <div class="seg-track grid-cols-3" style="width: 174px;">
+            <button id="btnViewSplit" type="button" class="seg-btn is-active" style="padding: 3px 6px;">Split</button>
+            <button id="btnViewFocusTop" type="button" class="seg-btn" style="padding: 3px 6px;">Canvas</button>
+            <button id="btnViewFocusBottom" type="button" class="seg-btn" style="padding: 3px 6px;">Pool</button>
           </div>
         </div>
 
-        <!-- PANE BOTTOM: Card Staging Area (Fits fully without scrolling) -->
+        <!-- PANE BOTTOM: Card Staging Area -->
         <div id="paneBottom">
-          <div id="freeformStage" class="relative w-full h-full bg-slate-900/40 rounded-xl border-2 border-dashed border-slate-800 shadow-inner flex items-center justify-center overflow-hidden transition-colors">
+          <div id="freeformStage" class="relative w-full h-full flex items-center justify-center overflow-hidden">
             <!-- Rendered Draggable Cards -->
           </div>
         </div>
@@ -568,55 +841,50 @@
   </div>
 
   <!-- Shortcuts & Gestures Modal -->
-  <div id="shortcutsModal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-md w-full p-5 space-y-4 animate-in fade-in zoom-in duration-150 select-none">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div class="flex items-center gap-2">
-          <div class="w-7 h-7 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-          </div>
-          <h2 id="modalShortcutsTitle" class="text-sm font-bold text-white">Shortcuts & Gestures</h2>
-        </div>
-        <button id="btnCloseShortcuts" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+  <div id="shortcutsModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="rounded-xl shadow-2xl max-w-md w-full p-5 space-y-4 select-none" style="background: var(--bg-panel); border: 1px solid var(--border-strong);">
+      <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-subtle);">
+        <h2 id="modalShortcutsTitle" class="text-sm font-semibold" style="color: var(--text-primary);">Shortcuts & Gestures</h2>
+        <button id="btnCloseShortcuts" type="button" class="btn-icon" aria-label="Close">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="space-y-2 text-xs text-slate-300">
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">Wheel</span>
+      <div class="space-y-1.5 text-xs" style="color: var(--text-secondary);">
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Wheel</span>
           <span id="scWheel">Scroll mouse wheel on any photo cell to zoom (1x – 4x).</span>
         </div>
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">Dbl-Click</span>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Dbl-Click</span>
           <span id="scDblClick">Double-click photo cell to reset focus and zoom to 100%.</span>
         </div>
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">Drag Pan</span>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Drag Pan</span>
           <span id="scDrag">Click and drag inside cell to pan image composition.</span>
         </div>
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">Blue Seams</span>
-          <span id="scSeams">Drag blue divider seams to resize cells orthogonally.</span>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Seam Drag</span>
+          <span id="scSeams">Drag divider seams to resize cells orthogonally.</span>
         </div>
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">Shift / Ctrl</span>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Shift / Ctrl</span>
           <span id="scMulti">Multi-select photos to balance width or height evenly.</span>
         </div>
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-rose-400 font-bold shrink-0">Del / ×</span>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Del</span>
           <span id="scDel">Press Delete or hover top-right × to remove photo.</span>
         </div>
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-amber-400 font-bold shrink-0">Right-Click</span>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Right-Click</span>
           <span id="scContext">Open context menu to rotate 90°, replace file, or align.</span>
         </div>
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">M / C</span>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">M / C</span>
           <span id="scMinimap">Press M to toggle Minimap; press C to toggle Crop HUD.</span>
         </div>
-        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
-          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">Ctrl+Z / Y</span>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Ctrl+Z / Y</span>
           <span id="scUndo">Undo (Ctrl+Z) or Redo (Ctrl+Shift+Z / Ctrl+Y) edits.</span>
         </div>
       </div>
@@ -629,59 +897,110 @@
 
     const i18n = {
       en: {
-        appTitle: "Slide Collage Studio - Topology Grid",
+        appTitle: "Slide Collage Studio",
         appSubtitle: "Topology Grid",
         btnImport: "Import",
-        btnExportPng: "PNG",
-        btnExportPdf: "PDF (Overleaf)",
+        btnExportPng: "Export PNG",
+        btnExportPdf: "PDF",
+        exportPngTitle: "Export high-resolution PNG",
+        exportPdfTitle: "Export tight PDF for Overleaf / LaTeX",
+        langToggleTitle: "Switch language",
         topologyTitle: "Layout",
-        optimalRatio: "Optimal Ratio",
-        noPhotos: "No Photos",
-        spacingTitle: "Spacing & Radius",
+        optimalRatio: "Optimal",
+        resetOptimal: "Reset",
+        resetOptimalTitle: "Fit canvas to natural aspect ratio",
+        toastResetOptimal: "Reset canvas to natural aspect ratio",
+        noPhotos: "Empty",
+        spacingTitle: "Geometry",
         gapLabel: "Gap",
         radiusLabel: "Radius",
+        exportSectionTitle: "Export",
         bgTitle: "Background",
-        bgTransparent: "Transparent",
+        bgTransparent: "Clear",
         bgDark: "Dark",
         bgWhite: "White",
         resTitle: "Resolution",
         resNative: "Native",
         resNativeBadge: "1:1 Native",
-        resEstLabel: "Output:",
+        resEstLabel: "Output",
         resEstCalc: "Calculating...",
-        resSubtextNative: "Full native resolution (100% detail)",
-        resSubtextFixed: (mode, mp) => `Fixed ${mode} resolution (≈${mp} MP)`,
+        resSubtextNative: "Full native resolution",
+        resSubtextFixed: (mode, mp) => `Fixed ${mode} (${mp} MP)`,
         resSubtextEmpty: "Import photos to estimate output resolution",
         presetsTitle: "Presets",
-        preset1: "3-Photo (1 Left + 2 Right)",
-        preset2: "3-Photo (2 Left + 1 Right)",
-        preset3: "4-Photo Grid",
+        preset1: "3 Left",
+        preset2: "3 Right",
+        preset3: "4 Grid",
+        preset1Title: "3-Photo (1 Left + 2 Right)",
+        preset2Title: "3-Photo (2 Left + 1 Right)",
+        preset3Title: "4-Photo Grid",
         btnHelp: "Shortcuts",
-        btnClear: "Clear",
+        btnClear: "Clear Canvas",
         stagingTitle: "Photo Pool",
         viewSplit: "Split",
         viewCanvas: "Canvas",
         viewStaging: "Pool",
-        stageEmptyTitle: "No photos imported",
-        stageEmptySub: "Drop images here or click Import",
+        stageEmptyTitle: "No photos yet",
+        stageEmptySub: "Drop images here, paste, or click Import",
         shareWidth: "Equal Width",
         shareHeight: "Equal Height",
-        multiSelected: (n) => `${n} Selected`,
+        deselectTitle: "Clear selection",
+        multiSelected: (n) => `${n} selected`,
+        multiSelectHint: "Shift / Ctrl + click to multi-select",
         ctxShareWidth: "Equal Width",
         ctxShareHeight: "Equal Height",
         ctxDeleteSingle: "Delete",
         ctxDeleteMulti: (n) => `Delete ${n} Photos`,
         ctxRotate: "Rotate 90°",
-        ctxResetPan: "Reset Focus & Zoom (100%)",
+        ctxResetPan: "Reset Focus & Zoom",
         ctxReplace: "Replace Image...",
+        seamVertTitle: "Drag to adjust column width",
+        seamHorizTitle: "Drag to adjust row height",
+        deletePhotoTitle: "Delete photo",
+        handleWidthTitle: "Drag to adjust width",
+        handleHeightTitle: "Drag to adjust height",
+        handleAspectTitle: "Drag to resize canvas",
         // Toasts
-        toastCleared: "Photos cleared",
+        toastCleared: "Canvas cleared",
         toastDeleted: (name) => `Deleted "${name}"`,
-        toastDeletedMulti: (n) => `Deleted ${n} photos`,
+        toastDeletedLeft: (name, left) => `Deleted "${name}" (${left} left)`,
         toastBgChanged: (bg) => `Background: ${bg}`,
         toastResChanged: (res) => `Resolution: ${res}`,
         toastDeselected: "Selection cleared",
-        toastImportWarning: "Please import photos first!",
+        toastImportWarning: "Import photos first",
+        toastSwitchedLang: "Switched to English",
+        toastLayout2Cols: "Layout: 2 Columns",
+        toastLayout2Rows: "Layout: 2 Rows",
+        toastRotating: (name) => `Rotating "${name}" 90°`,
+        toastRotated: (name, ratio) => `Rotated "${name}" (${ratio}:1)`,
+        toastReplacing: "Replacing image",
+        toastReplaced: (name) => `Replaced with "${name}"`,
+        toastPresetLoaded: (n) => `Loaded preset (${n} photos)`,
+        toastLoadedFresh: (n) => `Loaded ${n} photo(s)`,
+        toastAddedPreserving: (n) => `Added ${n} photo(s), existing positions kept`,
+        toastNoImages: "No supported image files found",
+        toastLoading: (n) => `Loading ${n} photo(s)`,
+        toastResetFocusSingle: (name) => `Reset focus & zoom for "${name}"`,
+        toastResetFocusMulti: (n) => `Reset focus & zoom for ${n} photos`,
+        toastRenderingPng: (w, h) => `Exporting PNG (${w} × ${h})`,
+        toastPngExported: (w, h, mode, bg) => `PNG exported (${w} × ${h} · ${mode} · ${bg})`,
+        toastGeneratingPdf: (w, h) => `Generating PDF (${w} × ${h})`,
+        toastPdfExported: (w, h) => `PDF exported (${w} × ${h})`,
+        toastPdfFailed: "PDF export failed; try PNG",
+        toastEqualWidthApplied: (w) => `Equal width applied (${w}px)`,
+        toastEqualWidthSameCol: (w) => `Already in same column (${w}px)`,
+        toastEqualWidthAligned: "Equal width aligned",
+        toastEqualWidthReshaped: (w) => `Reshaped to column (${w}px)`,
+        toastEqualWidthConstrained: "Widths constrained by separate columns",
+        toastEqualWidthBalanced: (n) => `Balanced width across ${n} photos`,
+        toastEqualWidthAlignedCols: "Widths aligned by columns",
+        toastEqualHeightApplied: (h) => `Equal height applied (${h}px)`,
+        toastEqualHeightSameRow: (h) => `Already in same row (${h}px)`,
+        toastEqualHeightAligned: "Equal height aligned",
+        toastEqualHeightReshaped: (h) => `Reshaped to row (${h}px)`,
+        toastEqualHeightConstrained: "Heights constrained by separate rows",
+        toastEqualHeightBalanced: (n) => `Balanced height across ${n} photos`,
+        toastEqualHeightAlignedRows: "Heights aligned by rows",
         // Topology buttons
         topo3LeftMain: "1 Left + 2 Right",
         topo3RightMain: "2 Left + 1 Right",
@@ -689,126 +1008,177 @@
         topo3Cols: "3 Columns",
         topo2Vert: "Side by Side",
         topo2Horiz: "Stacked",
-        topo4Vert: "2 Columns (Vert)",
-        topo4Horiz: "2 Rows (Horiz)",
-        topo4LeftMain: "1 Large + 3 Right",
+        topo4Vert: "2 Columns",
+        topo4Horiz: "2 Rows",
+        topo4LeftMain: "1 Left + 3 Right",
         topo4TopMain: "1 Top + 3 Bottom",
         topo1Center: "Centered",
         topoAutoGrid: "Auto Grid",
         // Shortcuts Modal
         shortcutsTitle: "Shortcuts & Gestures",
-        shortcutWheel: "Scroll mouse wheel on any photo cell to zoom (1x – 4x).",
-        shortcutDblClick: "Double-click photo cell to reset focus and zoom to 100%.",
-        shortcutDragPan: "Click and drag inside cell to pan image composition.",
-        shortcutSeam: "Drag blue divider seams to resize cells orthogonally.",
-        shortcutMulti: "Multi-select photos to balance width or height evenly.",
-        shortcutDel: "Press Delete or hover top-right × to remove photo.",
-        shortcutContext: "Open context menu to rotate 90°, replace file, or align.",
-        shortcutMinimap: "Press M to toggle Minimap; press C to toggle Crop HUD.",
-        shortcutUndo: "Undo (Ctrl+Z) or Redo (Ctrl+Shift+Z / Ctrl+Y) edits.",
+        shortcutWheel: "Scroll on a photo cell to zoom (1x – 4x).",
+        shortcutDblClick: "Double-click a photo cell to reset focus and zoom.",
+        shortcutDragPan: "Drag inside a photo cell to pan framing.",
+        shortcutSeam: "Drag divider seams to resize columns or rows orthogonally.",
+        shortcutMulti: "Shift / Ctrl + click to select multiple photos for equal sizing.",
+        shortcutDel: "Press Delete or click the top-right × to remove a photo.",
+        shortcutContext: "Right-click for rotate 90°, replace, reset, or align.",
+        shortcutMinimap: "Press M for Minimap, C for Crop HUD.",
+        shortcutUndo: "Ctrl+Z to undo, Ctrl+Shift+Z or Ctrl+Y to redo.",
         btnUndo: "Undo (Ctrl+Z)",
         btnRedo: "Redo (Ctrl+Shift+Z)",
         toastUndo: "Undid last change",
         toastRedo: "Redid change",
-        cropTitle: "Crop & Minimap",
-        cropBadgeBtn: "✂️ Crop HUD",
-        minimapBtn: "🗺️ Minimap",
-        cropFull: "100% full",
-        cropVis: (pct) => `✂️ ${pct}% vis`,
-        cropCut: (pct) => `✂️ ${pct}% cut`,
-        toastCropHUD: (on) => on ? "Crop HUD enabled (badges & edge lines)" : "Crop HUD hidden (stealth mode)",
-        toastMinimap: (on) => on ? "Viewport Minimap enabled" : "Viewport Minimap disabled"
+        cropTitle: "Inspector",
+        cropBadgeBtn: "Crop HUD",
+        minimapBtn: "Minimap",
+        cropFull: "100%",
+        cropVis: (pct) => `${pct}% vis`,
+        cropCut: (pct) => `${pct}% cut`,
+        toastCropHUD: (on) => on ? "Crop HUD on" : "Crop HUD hidden",
+        toastMinimap: (on) => on ? "Minimap on" : "Minimap off"
       },
       zh: {
-        appTitle: "拓撲約束照片排版工作室 (Slide Collage Studio)",
+        appTitle: "Slide Collage Studio — 拓撲照片排版",
         appSubtitle: "雙區拓撲",
-        btnImport: "匯入照片",
+        btnImport: "匯入",
         btnExportPng: "導出 PNG",
-        btnExportPdf: "導出 PDF",
-        topologyTitle: "版型佈局",
-        optimalRatio: "最佳外框",
+        btnExportPdf: "PDF",
+        exportPngTitle: "導出高解析度 PNG",
+        exportPdfTitle: "導出緊湊無邊框 PDF（適合 Overleaf / LaTeX）",
+        langToggleTitle: "切換語言",
+        topologyTitle: "版型",
+        optimalRatio: "最佳比例",
+        resetOptimal: "還原",
+        resetOptimalTitle: "還原為自然零畸變外框比例",
+        toastResetOptimal: "已還原為自然外框比例",
         noPhotos: "無照片",
-        spacingTitle: "縫隙與圓角",
-        gapLabel: "縫隙 (Gap)",
-        radiusLabel: "圓角 (Radius)",
-        bgTitle: "導出背景",
+        spacingTitle: "間距與圓角",
+        gapLabel: "縫隙",
+        radiusLabel: "圓角",
+        exportSectionTitle: "導出",
+        bgTitle: "背景",
         bgTransparent: "透明",
         bgDark: "深色",
         bgWhite: "純白",
-        resTitle: "導出解析度",
-        resNative: "原圖無損",
-        resNativeBadge: "原圖無損 1:1",
-        resEstLabel: "預計尺寸：",
+        resTitle: "解析度",
+        resNative: "原圖",
+        resNativeBadge: "1:1 原圖",
+        resEstLabel: "預計輸出",
         resEstCalc: "計算中...",
-        resSubtextNative: "原圖像素 1:1 無損保留細節",
-        resSubtextFixed: (mode, mp) => `固定 ${mode} 規格 (≈${mp} MP)`,
-        resSubtextEmpty: "請先匯入照片以推算解析度",
+        resSubtextNative: "原圖像素 1:1 保留",
+        resSubtextFixed: (mode, mp) => `固定 ${mode}（${mp} MP）`,
+        resSubtextEmpty: "請先匯入照片以估算尺寸",
         presetsTitle: "範例圖組",
-        preset1: "3 格：左 1 + 右 2",
-        preset2: "3 格：左 2 + 右 1",
-        preset3: "4 格：經典網格",
-        btnHelp: "快捷鍵說明",
-        btnClear: "清空照片",
+        preset1: "左1右2",
+        preset2: "左2右1",
+        preset3: "四格",
+        preset1Title: "3 張：左 1 + 右 2",
+        preset2Title: "3 張：左 2 + 右 1",
+        preset3Title: "4 張：經典網格",
+        btnHelp: "快捷鍵",
+        btnClear: "清空畫布",
         stagingTitle: "卡片調度區",
-        viewSplit: "雙區並列",
-        viewCanvas: "放大排版",
-        viewStaging: "放大卡片",
+        viewSplit: "雙區",
+        viewCanvas: "畫布",
+        viewStaging: "卡片",
         stageEmptyTitle: "目前沒有照片",
-        stageEmptySub: "將照片拖曳至此處或點擊頂部「匯入照片」",
+        stageEmptySub: "拖放圖檔、Ctrl+V 貼上，或點擊右上角匯入",
         shareWidth: "平分寬度",
         shareHeight: "平分高度",
-        multiSelected: (n) => `已選取 ${n} 張照片`,
-        ctxShareWidth: "⬌ 平分寬度",
-        ctxShareHeight: "⬍ 平分高度",
-        ctxDeleteSingle: "刪除此照片",
-        ctxDeleteMulti: (n) => `刪除所選 ${n} 張照片`,
+        deselectTitle: "取消選取",
+        multiSelected: (n) => `已選 ${n} 張`,
+        multiSelectHint: "Shift / Ctrl + 點擊可多選",
+        ctxShareWidth: "平分寬度",
+        ctxShareHeight: "平分高度",
+        ctxDeleteSingle: "刪除",
+        ctxDeleteMulti: (n) => `刪除 ${n} 張照片`,
         ctxRotate: "順時針旋轉 90°",
-        ctxResetPan: "重設焦點與縮放 (100%)",
+        ctxResetPan: "重設焦點與縮放",
         ctxReplace: "替換圖檔...",
+        seamVertTitle: "拖動調整欄寬（高度不變）",
+        seamHorizTitle: "拖動調整列高（寬度不變）",
+        deletePhotoTitle: "刪除此照片",
+        handleWidthTitle: "拖動調整寬度",
+        handleHeightTitle: "拖動調整高度",
+        handleAspectTitle: "拖動調整外框比例",
         // Toasts
-        toastCleared: "已清空照片",
+        toastCleared: "已清空畫布",
         toastDeleted: (name) => `已刪除「${name}」`,
-        toastDeletedMulti: (n) => `已刪除 ${n} 張照片`,
+        toastDeletedLeft: (name, left) => `已刪除「${name}」（剩餘 ${left} 張）`,
         toastBgChanged: (bg) => `導出背景：${bg}`,
         toastResChanged: (res) => `導出解析度：${res}`,
-        toastDeselected: "已取消多選",
-        toastImportWarning: "請先匯入照片！",
+        toastDeselected: "已取消選取",
+        toastImportWarning: "請先匯入照片",
+        toastSwitchedLang: "已切換為繁體中文",
+        toastLayout2Cols: "版型：兩大直欄",
+        toastLayout2Rows: "版型：兩大橫列",
+        toastRotating: (name) => `正在旋轉「${name}」90°`,
+        toastRotated: (name, ratio) => `已旋轉「${name}」（${ratio}:1）`,
+        toastReplacing: "正在替換圖檔",
+        toastReplaced: (name) => `已替換為「${name}」`,
+        toastPresetLoaded: (n) => `已載入範例（${n} 張）`,
+        toastLoadedFresh: (n) => `已載入 ${n} 張照片`,
+        toastAddedPreserving: (n) => `已新增 ${n} 張照片（保留原有位置）`,
+        toastNoImages: "未偵測到支援的圖片格式",
+        toastLoading: (n) => `正在載入 ${n} 張照片`,
+        toastResetFocusSingle: (name) => `已重設「${name}」焦點與縮放`,
+        toastResetFocusMulti: (n) => `已重設 ${n} 張照片的焦點與縮放`,
+        toastRenderingPng: (w, h) => `正在輸出 PNG（${w} × ${h}）`,
+        toastPngExported: (w, h, mode, bg) => `PNG 已導出（${w} × ${h} · ${mode} · ${bg}）`,
+        toastGeneratingPdf: (w, h) => `正在生成 PDF（${w} × ${h}）`,
+        toastPdfExported: (w, h) => `PDF 已導出（${w} × ${h}）`,
+        toastPdfFailed: "PDF 導出失敗，請改用 PNG",
+        toastEqualWidthApplied: (w) => `已平分寬度（${w}px）`,
+        toastEqualWidthSameCol: (w) => `位於同一直欄，寬度已相等（${w}px）`,
+        toastEqualWidthAligned: "已對齊寬度",
+        toastEqualWidthReshaped: (w) => `已重組為同一直欄（${w}px）`,
+        toastEqualWidthConstrained: "寬度受各自直欄約束",
+        toastEqualWidthBalanced: (n) => `已平分 ${n} 張照片寬度`,
+        toastEqualWidthAlignedCols: "已依所在直欄對齊寬度",
+        toastEqualHeightApplied: (h) => `已平分高度（${h}px）`,
+        toastEqualHeightSameRow: (h) => `位於同一橫列，高度已相等（${h}px）`,
+        toastEqualHeightAligned: "已對齊高度",
+        toastEqualHeightReshaped: (h) => `已重組為同一橫列（${h}px）`,
+        toastEqualHeightConstrained: "高度受各自橫列約束",
+        toastEqualHeightBalanced: (n) => `已平分 ${n} 張照片高度`,
+        toastEqualHeightAlignedRows: "已依所在橫列對齊高度",
         // Topology buttons
-        topo3LeftMain: "左主 1 + 右 2",
-        topo3RightMain: "左 2 + 右主 1",
-        topo3TopMain: "上主 1 + 下 2",
-        topo3Cols: "三直欄並列",
+        topo3LeftMain: "左 1 + 右 2",
+        topo3RightMain: "左 2 + 右 1",
+        topo3TopMain: "上 1 + 下 2",
+        topo3Cols: "三直欄",
         topo2Vert: "左右並列",
         topo2Horiz: "上下層疊",
-        topo4Vert: "兩大直欄 (垂直貫穿)",
-        topo4Horiz: "兩大橫列 (打破直行)",
-        topo4LeftMain: "左 1 大圖 + 右 3",
-        topo4TopMain: "上 1 大圖 + 下 3",
+        topo4Vert: "兩大直欄",
+        topo4Horiz: "兩大橫列",
+        topo4LeftMain: "左 1 + 右 3",
+        topo4TopMain: "上 1 + 下 3",
         topo1Center: "單圖居中",
         topoAutoGrid: "均分網格",
         // Shortcuts Modal
         shortcutsTitle: "操作手勢與快捷鍵",
-        shortcutWheel: "滾輪縮放：在任一照片格滑動滾輪即可縮放 (1x – 4x)。",
-        shortcutDblClick: "雙擊重設：雙擊照片格立即重設焦點與 100% 縮放。",
-        shortcutDragPan: "拖曳平移：格內按住滑鼠左鍵可拖動調整畫面構圖焦點。",
-        shortcutSeam: "單軸縫線：拖曳藍色接縫線只聯動調整該軸寬度或高度。",
-        shortcutMulti: "多選對齊：Shift / Ctrl + 點擊可多選照片，執行等寬/等高。",
-        shortcutDel: "快速刪除：按 Delete 鍵或卡片右上角紅叉「×」刪除。",
-        shortcutContext: "右鍵選單：在照片上點右鍵可旋轉 90°、替換或刪除。",
-        shortcutMinimap: "小地圖與裁切：按 M 鍵切換小地圖，按 C 鍵切換裁切標籤。",
-        shortcutUndo: "復原 / 重做：按 Ctrl+Z 復原，Ctrl+Shift+Z 或 Ctrl+Y 重做。",
+        shortcutWheel: "在照片格上滾動滑鼠滾輪可縮放 (1x – 4x)。",
+        shortcutDblClick: "雙擊照片格重設焦點與 100% 縮放。",
+        shortcutDragPan: "在照片格內拖曳可調整構圖焦點。",
+        shortcutSeam: "拖曳分界縫線僅單軸聯動欄寬或列高。",
+        shortcutMulti: "Shift / Ctrl + 點擊可多選並執行等寬或等高。",
+        shortcutDel: "按 Delete 或點擊右上角 × 移除照片。",
+        shortcutContext: "右鍵選單可旋轉 90°、替換圖檔或對齊。",
+        shortcutMinimap: "按 M 切換小地圖，按 C 切換裁切提示。",
+        shortcutUndo: "Ctrl+Z 復原，Ctrl+Shift+Z 或 Ctrl+Y 重做。",
         btnUndo: "復原 (Ctrl+Z)",
         btnRedo: "重做 (Ctrl+Shift+Z)",
         toastUndo: "已復原上一步",
         toastRedo: "已重做操作",
-        cropTitle: "裁切檢視與小地圖",
-        cropBadgeBtn: "✂️ 裁切標籤",
-        minimapBtn: "🗺️ 子母小地圖",
-        cropFull: "100% 原圖",
-        cropVis: (pct) => `✂️ 可視 ${pct}%`,
-        cropCut: (pct) => `✂️ 裁切 ${pct}%`,
-        toastCropHUD: (on) => on ? "已開啟裁切比例標籤與邊界發光提示" : "已關閉裁切標籤 (極簡模式)",
-        toastMinimap: (on) => on ? "已開啟子母導航小地圖 (Minimap)" : "已關閉子母導航小地圖"
+        cropTitle: "檢視輔助",
+        cropBadgeBtn: "裁切提示",
+        minimapBtn: "小地圖",
+        cropFull: "100%",
+        cropVis: (pct) => `可視 ${pct}%`,
+        cropCut: (pct) => `裁切 ${pct}%`,
+        toastCropHUD: (on) => on ? "已開啟裁切提示" : "已隱藏裁切提示",
+        toastMinimap: (on) => on ? "已開啟小地圖" : "已關閉小地圖"
       }
     };
 
@@ -1043,6 +1413,8 @@
     const outerBoundingBox = document.getElementById('outerBoundingBox');
     const layoutRoot = document.getElementById('layoutRoot');
     const algoRatioBadge = document.getElementById('algoRatioBadge');
+    const btnResetOptimalRatio = document.getElementById('btnResetOptimalRatio');
+    const poolPhotoCount = document.getElementById('poolPhotoCount');
     const badgeW = document.getElementById('badgeW');
     const badgeH = document.getElementById('badgeH');
     const badgeRatio = document.getElementById('badgeRatio');
@@ -1073,11 +1445,9 @@
 
     function setExportBgMode(mode) {
       exportBgMode = mode;
-      const activeClass = 'py-1 px-1.5 rounded font-medium bg-blue-600 text-white transition text-center truncate';
-      const inactiveClass = 'py-1 px-1.5 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate';
-      btnBgTransparent.className = mode === 'transparent' ? activeClass : inactiveClass;
-      btnBgDark.className = mode === 'dark' ? activeClass : inactiveClass;
-      btnBgWhite.className = mode === 'white' ? activeClass : inactiveClass;
+      btnBgTransparent.classList.toggle('is-active', mode === 'transparent');
+      btnBgDark.classList.toggle('is-active', mode === 'dark');
+      btnBgWhite.classList.toggle('is-active', mode === 'white');
       const t = i18n[currentLang];
       const label = mode === 'transparent' ? t.bgTransparent : mode === 'dark' ? t.bgDark : t.bgWhite;
       showToast(t.toastBgChanged(label), 'info');
@@ -1091,14 +1461,12 @@
     const ghostCropBox = document.getElementById('ghostCropBox');
     const btnToggleCropBadges = document.getElementById('btnToggleCropBadges');
     const btnToggleMinimap = document.getElementById('btnToggleMinimap');
-    let enableCropHUD = true;   // Default: shows ✂️ pill badge and edge glow lines
-    let enableMinimap = false;  // Default: OFF (can be toggled ON)
+    let enableCropHUD = true;
+    let enableMinimap = false;
 
     function updateCropControlsUI() {
-      const activeClass = 'py-1 px-1 rounded font-medium bg-blue-600 text-white transition text-center truncate cursor-pointer';
-      const inactiveClass = 'py-1 px-1 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate cursor-pointer';
-      if (btnToggleCropBadges) btnToggleCropBadges.className = enableCropHUD ? activeClass : inactiveClass;
-      if (btnToggleMinimap) btnToggleMinimap.className = enableMinimap ? activeClass : inactiveClass;
+      if (btnToggleCropBadges) btnToggleCropBadges.classList.toggle('is-active', enableCropHUD);
+      if (btnToggleMinimap) btnToggleMinimap.classList.toggle('is-active', enableMinimap);
     }
 
     if (btnToggleCropBadges) {
@@ -1119,6 +1487,16 @@
       };
     }
 
+    if (btnResetOptimalRatio) {
+      btnResetOptimalRatio.onclick = () => {
+        if (!treeRoot || photoList.length === 0) return;
+        const beforeSnap = captureStateSnapshot();
+        fitCanvasToViewport({ preserveAspect: false });
+        pushUndoSnapshot(beforeSnap);
+        showToast(i18n[currentLang].toastResetOptimal, 'info');
+      };
+    }
+
     // Export Resolution Elements
     const btnResNative = document.getElementById('btnResNative');
     const btnRes4K = document.getElementById('btnRes4K');
@@ -1131,26 +1509,24 @@
 
     function setExportResMode(mode) {
       exportResMode = mode;
-      const activeClass = 'py-1 px-1 rounded font-medium bg-blue-600 text-white transition text-center truncate';
-      const inactiveClass = 'py-1 px-1 rounded font-medium text-slate-400 hover:text-slate-200 transition text-center truncate';
-      btnResNative.className = mode === 'native' ? activeClass : inactiveClass;
-      btnRes4K.className = mode === '4k' ? activeClass : inactiveClass;
-      btnRes2K.className = mode === '2k' ? activeClass : inactiveClass;
-      btnRes1080P.className = mode === '1080p' ? activeClass : inactiveClass;
+      btnResNative.classList.toggle('is-active', mode === 'native');
+      btnRes4K.classList.toggle('is-active', mode === '4k');
+      btnRes2K.classList.toggle('is-active', mode === '2k');
+      btnRes1080P.classList.toggle('is-active', mode === '1080p');
 
       const t = i18n[currentLang];
       if (mode === 'native') {
         resModeBadge.textContent = t.resNativeBadge;
-        exportResSubtext.textContent = t.resSubtextNative;
+        if (exportResSubtext) exportResSubtext.textContent = t.resSubtextNative;
       } else if (mode === '4k') {
         resModeBadge.textContent = '4K UHD';
-        exportResSubtext.textContent = t.resSubtextFixed('4K', '8.3');
+        if (exportResSubtext) exportResSubtext.textContent = t.resSubtextFixed('4K', '8.3');
       } else if (mode === '2k') {
         resModeBadge.textContent = '2K QHD';
-        exportResSubtext.textContent = t.resSubtextFixed('2K', '3.7');
+        if (exportResSubtext) exportResSubtext.textContent = t.resSubtextFixed('2K', '3.7');
       } else {
         resModeBadge.textContent = '1080P FHD';
-        exportResSubtext.textContent = t.resSubtextFixed('1080P', '2.1');
+        if (exportResSubtext) exportResSubtext.textContent = t.resSubtextFixed('1080P', '2.1');
       }
       updateExportResEstimate();
       showToast(t.toastResChanged(resModeBadge.textContent), 'info');
@@ -1327,9 +1703,9 @@
       const offsetX = (slotW - imgW) * (panX / 100);
       const offsetY = (slotH - imgH) * (panY / 100);
 
-      // outerBoundingBox has 10px padding (p-2.5)
-      const ghostX = slotX + offsetX + 10;
-      const ghostY = slotY + offsetY + 10;
+      // outerBoundingBox has 8px padding
+      const ghostX = slotX + offsetX + 8;
+      const ghostY = slotY + offsetY + 8;
 
       ghostCropBox.style.display = 'block';
       ghostCropBox.style.left = `${Math.round(ghostX)}px`;
@@ -1337,7 +1713,7 @@
       ghostCropBox.style.width = `${Math.round(imgW)}px`;
       ghostCropBox.style.height = `${Math.round(imgH)}px`;
       ghostCropBox.style.backgroundImage = `url(${photo.url})`;
-      ghostCropBox.style.opacity = '0.38';
+      ghostCropBox.style.opacity = '0.3';
     }
 
     function hideGhostCropBox() {
@@ -1353,8 +1729,8 @@
         container.style.opacity = '0.92';
       }
 
-      const mw = 54;
-      const mh = 36;
+      const mw = 48;
+      const mh = 32;
       const r0 = photo.aspect || 1;
       const rs = slotW / slotH;
       const z = photo.zoom || 1.0;
@@ -1399,7 +1775,7 @@
       thumb.style.top = `${py}px`;
       thumb.style.width = `${pw}px`;
       thumb.style.height = `${ph}px`;
-      thumb.style.opacity = '0.45';
+      thumb.style.opacity = '0.42';
       thumb.style.pointerEvents = 'none';
 
       const vpBox = document.createElement('div');
@@ -1412,6 +1788,43 @@
       container.appendChild(thumb);
       container.appendChild(vpBox);
       return container;
+    }
+
+    function updateSlotCropBadge(slot, photo, slotW, slotH) {
+      if (!slot || !photo) return;
+      const crop = calculatePhotoCropMetrics(photo, slotW, slotH);
+      const isSelected = selectedPhotoIds.has(photo.id);
+      const t = i18n[currentLang];
+
+      let badgeText, colorClass;
+      if (crop.visPct >= 96) {
+        badgeText = t.cropFull;
+        colorClass = 'bg-black/70 border-white/15 text-emerald-300';
+      } else if (crop.visPct >= 80) {
+        badgeText = t.cropVis(crop.visPct);
+        colorClass = 'bg-black/75 border-amber-500/40 text-amber-300';
+      } else {
+        badgeText = t.cropCut(crop.cropPct);
+        colorClass = 'bg-black/80 border-rose-500/50 text-rose-300';
+      }
+
+      let cropBadge = slot.querySelector('.slot-crop-badge');
+      if (!cropBadge) {
+        cropBadge = document.createElement('div');
+        slot.appendChild(cropBadge);
+      }
+      cropBadge.className = `slot-crop-badge absolute bottom-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity rounded px-1.5 py-0.5 text-[10px] font-mono tabular-nums border backdrop-blur-sm pointer-events-none z-20 font-medium ${colorClass} ${isSelected ? '!opacity-95' : ''}`;
+      cropBadge.textContent = badgeText;
+    }
+
+    function updateSlotMinimap(slot, photo, slotW, slotH) {
+      if (!slot || !photo) return;
+      const existing = slot.querySelector('.slot-minimap');
+      if (existing) existing.remove();
+      if (enableMinimap) {
+        const minimap = createMinimapDOM(photo, slotW, slotH);
+        if (minimap) slot.appendChild(minimap);
+      }
     }
 
     // ==========================================================================
@@ -1503,14 +1916,18 @@
       return Math.max(0.01, frac);
     }
 
-    function pulseSlots(ids, colorClass = 'ring-cyan-400') {
+    function pulseSlots(ids) {
       ids.forEach(id => {
         const slotEl = document.getElementById(`slot-${id}`);
         if (slotEl) {
-          slotEl.classList.add('ring-4', colorClass, 'scale-[1.01]', 'z-30');
+          slotEl.style.outline = '2px solid #60a5fa';
+          slotEl.style.outlineOffset = '-2px';
           setTimeout(() => {
-            if (slotEl) slotEl.classList.remove('ring-4', colorClass, 'scale-[1.01]', 'z-30');
-          }, 600);
+            if (slotEl) {
+              slotEl.style.outline = '';
+              slotEl.style.outlineOffset = '';
+            }
+          }, 420);
         }
       });
     }
@@ -1525,8 +1942,7 @@
       if (!lca) return;
 
       const beforeSnap = captureStateSnapshot();
-      const photos = validIds.map(id => photoList.find(p => p.id === id)).filter(Boolean);
-      const names = photos.map(p => p.name).join('、');
+      const t = i18n[currentLang];
 
       // 1. Two Photos: Precise Closed-form Algebraic Balance & Smart Reshape
       if (validIds.length === 2) {
@@ -1535,7 +1951,6 @@
         const geomA = geomMap.get(idA);
         const geomB = geomMap.get(idB);
 
-        // Perceptual Condition 1: Same row / separated by vertical cut (dir === 'v')
         if (lca.dir === 'v') {
           const inFirstA = getLeavesUnder(lca.first).includes(idA);
           const inFirstB = getLeavesUnder(lca.first).includes(idB);
@@ -1549,33 +1964,30 @@
 
             renderConstraintLayout();
             pushUndoSnapshot(beforeSnap);
-            pulseSlots([idA, idB], 'ring-cyan-400');
+            pulseSlots([idA, idB]);
             const updatedGeomA = getLayoutGeometryMap().get(idA);
-            showToast(currentLang === 'en' ? `Equal width applied (${Math.round(updatedGeomA.w)}px)` : `✨ 已平分寬度：「${photos[0].name}」與「${photos[1].name}」均分寬度 (${Math.round(updatedGeomA.w)}px)！`, 'success');
+            showToast(t.toastEqualWidthApplied(Math.round(updatedGeomA.w)), 'success');
             return;
           }
         }
 
-        // Perceptual Condition 2: Same column / separated by horizontal cut (dir === 'h')
         if (lca.dir === 'h') {
           if (Math.abs(geomA.w - geomB.w) <= 3) {
-            pulseSlots([idA, idB], 'ring-cyan-400');
-            showToast(currentLang === 'en' ? `Already in same column (equal width: ${Math.round(geomA.w)}px)` : `💡「${photos[0].name}」與「${photos[1].name}」位於同一直欄，寬度自然完全相等 (均為 ${Math.round(geomA.w)}px)！`, 'info');
+            pulseSlots([idA, idB]);
+            showToast(t.toastEqualWidthSameCol(Math.round(geomA.w)), 'info');
             return;
           } else {
-            // Check 2x2 grid cross-column split sync
             const nodeSplitA = geomA.path.find(p => p.dir === 'v');
             const nodeSplitB = geomB.path.find(p => p.dir === 'v');
             if (nodeSplitA && nodeSplitB && nodeSplitA.branch === nodeSplitB.branch) {
               nodeSplitB.node.ratio = nodeSplitA.node.ratio;
               renderConstraintLayout();
               pushUndoSnapshot(beforeSnap);
-              pulseSlots([idA, idB], 'ring-cyan-400');
-              showToast(currentLang === 'en' ? `Equal width aligned` : `✨ 已對齊寬度：「${photos[0].name}」與「${photos[1].name}」達成相同寬度！`, 'success');
+              pulseSlots([idA, idB]);
+              showToast(t.toastEqualWidthAligned, 'success');
               return;
             }
 
-            // 3-Photo Smart Reshape: Restructure so A and B share the same column
             if (photoList.length === 3) {
               const other = photoList.find(p => p.id !== idA && p.id !== idB);
               if (other) {
@@ -1601,20 +2013,19 @@
                 renderFreeCards();
                 renderConstraintLayout();
                 pushUndoSnapshot(beforeSnap);
-                pulseSlots([idA, idB], 'ring-cyan-400');
+                pulseSlots([idA, idB]);
                 const newGeom = getLayoutGeometryMap().get(idA);
-                showToast(currentLang === 'en' ? `Layout reshaped to column (${Math.round(newGeom.w)}px)` : `✨ 智能重構版型：已將「${photos[0].name}」與「${photos[1].name}」重組於同一直欄 (${Math.round(newGeom.w)}px)！`, 'success');
+                showToast(t.toastEqualWidthReshaped(Math.round(newGeom.w)), 'success');
                 return;
               }
             }
 
-            showToast(currentLang === 'en' ? `Vertical arrangement: widths constrained by columns` : `ℹ️「${photos[0].name}」與「${photos[1].name}」為上下縱向關係，寬度受各自欄位約束。`, 'info');
+            showToast(t.toastEqualWidthConstrained, 'info');
             return;
           }
         }
       }
 
-      // 2. Three or more photos: Proportional Balance
       if (lca.dir === 'v') {
         function distributeEqualWidths(node) {
           if (!node || node.type === 'leaf') return;
@@ -1631,14 +2042,14 @@
         distributeEqualWidths(lca);
         renderConstraintLayout();
         pushUndoSnapshot(beforeSnap);
-        pulseSlots(validIds, 'ring-cyan-400');
-        showToast(currentLang === 'en' ? `Balanced width evenly across ${validIds.length} photos!` : `✨ 已成功平分「${names}」等 ${validIds.length} 張照片的寬度！`, 'success');
+        pulseSlots(validIds);
+        showToast(t.toastEqualWidthBalanced(validIds.length), 'success');
         return;
       }
 
       if (lca.dir === 'h') {
-        pulseSlots(validIds, 'ring-cyan-400');
-        showToast(currentLang === 'en' ? `Photos aligned by column widths` : `ℹ️ 所選照片主要呈縱向排列，寬度已依所在直欄自動對齊！`, 'info');
+        pulseSlots(validIds);
+        showToast(t.toastEqualWidthAlignedCols, 'info');
       }
     }
 
@@ -1652,17 +2063,14 @@
       if (!lca) return;
 
       const beforeSnap = captureStateSnapshot();
-      const photos = validIds.map(id => photoList.find(p => p.id === id)).filter(Boolean);
-      const names = photos.map(p => p.name).join('、');
+      const t = i18n[currentLang];
 
-      // 1. Two Photos: Precise Closed-form Algebraic Balance & Smart Reshape
       if (validIds.length === 2) {
         const idA = validIds[0];
         const idB = validIds[1];
         const geomA = geomMap.get(idA);
         const geomB = geomMap.get(idB);
 
-        // Perceptual Condition 1: Same column / separated by horizontal cut (dir === 'h')
         if (lca.dir === 'h') {
           const inFirstA = getLeavesUnder(lca.first).includes(idA);
           const inFirstB = getLeavesUnder(lca.first).includes(idB);
@@ -1676,33 +2084,30 @@
 
             renderConstraintLayout();
             pushUndoSnapshot(beforeSnap);
-            pulseSlots([idA, idB], 'ring-indigo-400');
+            pulseSlots([idA, idB]);
             const updatedGeomA = getLayoutGeometryMap().get(idA);
-            showToast(currentLang === 'en' ? `Equal height applied (${Math.round(updatedGeomA.h)}px)` : `✨ 已平分高度：「${photos[0].name}」與「${photos[1].name}」均分高度 (${Math.round(updatedGeomA.h)}px)！`, 'success');
+            showToast(t.toastEqualHeightApplied(Math.round(updatedGeomA.h)), 'success');
             return;
           }
         }
 
-        // Perceptual Condition 2: Same row / separated by vertical cut (dir === 'v')
         if (lca.dir === 'v') {
           if (Math.abs(geomA.h - geomB.h) <= 3) {
-            pulseSlots([idA, idB], 'ring-indigo-400');
-            showToast(currentLang === 'en' ? `Already in same row (equal height: ${Math.round(geomA.h)}px)` : `💡「${photos[0].name}」與「${photos[1].name}」位於同一橫列，高度自然完全相等 (均為 ${Math.round(geomA.h)}px)！`, 'info');
+            pulseSlots([idA, idB]);
+            showToast(t.toastEqualHeightSameRow(Math.round(geomA.h)), 'info');
             return;
           } else {
-            // E.g. In a 2x2 grid, sync horizontal split ratios across columns
             const nodeSplitA = geomA.path.find(p => p.dir === 'h');
             const nodeSplitB = geomB.path.find(p => p.dir === 'h');
             if (nodeSplitA && nodeSplitB && nodeSplitA.branch === nodeSplitB.branch) {
               nodeSplitB.node.ratio = nodeSplitA.node.ratio;
               renderConstraintLayout();
               pushUndoSnapshot(beforeSnap);
-              pulseSlots([idA, idB], 'ring-indigo-400');
-              showToast(currentLang === 'en' ? `Equal height aligned` : `✨ 已對齊高度：「${photos[0].name}」與「${photos[1].name}」達成相同高度！`, 'success');
+              pulseSlots([idA, idB]);
+              showToast(t.toastEqualHeightAligned, 'success');
               return;
             }
 
-            // 3-Photo Smart Reshape: Restructure so A and B share the same row
             if (photoList.length === 3) {
               const other = photoList.find(p => p.id !== idA && p.id !== idB);
               if (other) {
@@ -1728,20 +2133,19 @@
                 renderFreeCards();
                 renderConstraintLayout();
                 pushUndoSnapshot(beforeSnap);
-                pulseSlots([idA, idB], 'ring-indigo-400');
+                pulseSlots([idA, idB]);
                 const newGeom = getLayoutGeometryMap().get(idA);
-                showToast(currentLang === 'en' ? `Layout reshaped to row (${Math.round(newGeom.h)}px)` : `✨ 智能重構版型：已將「${photos[0].name}」與「${photos[1].name}」重組於上方同一橫列 (${Math.round(newGeom.h)}px)！`, 'success');
+                showToast(t.toastEqualHeightReshaped(Math.round(newGeom.h)), 'success');
                 return;
               }
             }
 
-            showToast(currentLang === 'en' ? `Horizontal arrangement: heights constrained by rows` : `ℹ️「${photos[0].name}」與「${photos[1].name}」為左右橫向關係，高度受所在列位約束。`, 'info');
+            showToast(t.toastEqualHeightConstrained, 'info');
             return;
           }
         }
       }
 
-      // 2. Three or more photos: Proportional Balance
       if (lca.dir === 'h') {
         function distributeEqualHeights(node) {
           if (!node || node.type === 'leaf') return;
@@ -1758,14 +2162,14 @@
         distributeEqualHeights(lca);
         renderConstraintLayout();
         pushUndoSnapshot(beforeSnap);
-        pulseSlots(validIds, 'ring-indigo-400');
-        showToast(currentLang === 'en' ? `Balanced height evenly across ${validIds.length} photos!` : `✨ 已成功平分「${names}」等 ${validIds.length} 張照片的高度！`, 'success');
+        pulseSlots(validIds);
+        showToast(t.toastEqualHeightBalanced(validIds.length), 'success');
         return;
       }
 
       if (lca.dir === 'v') {
-        pulseSlots(validIds, 'ring-indigo-400');
-        showToast(currentLang === 'en' ? `Photos aligned by row heights` : `ℹ️ 所選照片主要呈橫向排列，高度已依所在橫列自動對齊！`, 'info');
+        pulseSlots(validIds);
+        showToast(t.toastEqualHeightAlignedRows, 'info');
       }
     }
 
@@ -1776,41 +2180,37 @@
         const isSelected = selectedPhotoIds.has(id);
         const existingBadge = slotEl.querySelector('.slot-check-badge');
         if (isSelected) {
-          slotEl.classList.add('slot-selected', 'ring-2', 'ring-cyan-400', 'z-20');
-          slotEl.style.boxShadow = '0 0 16px rgba(6, 182, 212, 0.6)';
+          slotEl.classList.add('slot-selected', 'z-20');
           if (!existingBadge) {
             const badge = document.createElement('div');
-            badge.className = 'slot-check-badge absolute top-1.5 left-1.5 w-4 h-4 rounded-full bg-cyan-500 text-slate-950 font-bold flex items-center justify-center text-[10px] shadow z-20 pointer-events-none';
+            badge.className = 'slot-check-badge absolute top-1.5 left-1.5 w-4 h-4 rounded-full bg-[#3b82f6] text-white font-bold flex items-center justify-center text-[9px] shadow z-20 pointer-events-none';
             badge.textContent = '✓';
             slotEl.appendChild(badge);
           }
         } else {
-          slotEl.classList.remove('slot-selected', 'ring-2', 'ring-cyan-400', 'z-20');
-          slotEl.style.boxShadow = '';
+          slotEl.classList.remove('slot-selected', 'z-20');
           if (existingBadge) existingBadge.remove();
+        }
+        const zoomBadge = slotEl.querySelector('.slot-zoom-badge');
+        if (zoomBadge) {
+          zoomBadge.style.left = isSelected ? '28px' : '6px';
         }
       });
 
       // 2. Update draggable cards in freeformStage
       document.querySelectorAll('.free-card').forEach(cardEl => {
         const id = parseInt(cardEl.id.replace('card-', ''));
-        if (selectedPhotoIds.has(id)) {
-          cardEl.classList.add('is-selected', 'ring-2', 'ring-cyan-400');
-        } else {
-          cardEl.classList.remove('is-selected', 'ring-2', 'ring-cyan-400');
-        }
+        cardEl.classList.toggle('is-selected', selectedPhotoIds.has(id));
       });
 
-      // 3. Update Floating Action Toolbar in Top-Right
+      // 3. Update Floating Action Toolbar
       if (selectedPhotoIds.size >= 2) {
         multiSelectToolbar.classList.remove('hidden');
         multiSelectToolbar.classList.add('flex');
         multiSelectCount.textContent = i18n[currentLang].multiSelected(selectedPhotoIds.size);
-        if (multiSelectHint) multiSelectHint.classList.add('hidden');
       } else {
         multiSelectToolbar.classList.add('hidden');
         multiSelectToolbar.classList.remove('flex');
-        if (multiSelectHint) multiSelectHint.classList.remove('hidden');
       }
     }
 
@@ -1843,20 +2243,15 @@
     // Toast
     function showToast(message, type = 'info') {
       const toast = document.createElement('div');
-      const bgClass = type === 'success' ? 'bg-emerald-900/90 border border-emerald-600 text-emerald-200'
-                    : type === 'warning' ? 'bg-amber-900/90 border border-amber-600 text-amber-200'
-                    : 'bg-blue-900/90 border border-blue-600 text-blue-200';
-      toast.className = `toast-msg ${bgClass}`;
-      toast.innerHTML = `
-        <span class="w-1.5 h-1.5 rounded-full ${type === 'success' ? 'bg-emerald-400' : type === 'warning' ? 'bg-amber-400' : 'bg-cyan-400'}"></span>
-        <span>${message}</span>
-      `;
+      const dotColor = type === 'success' ? '#34d399' : type === 'warning' ? '#f59e0b' : '#60a5fa';
+      toast.className = 'toast-msg';
+      toast.innerHTML = `<span style="width:6px;height:6px;border-radius:999px;background:${dotColor};flex-shrink:0;"></span><span>${message}</span>`;
       toastContainer.appendChild(toast);
       setTimeout(() => {
         toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
+        toast.style.transform = 'translateY(4px)';
+        setTimeout(() => toast.remove(), 250);
+      }, 2600);
     }
 
     // ==========================================================================
@@ -2003,7 +2398,7 @@
       runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
       updateSelectionUI();
       if (!skipHistory) pushUndoSnapshot(beforeSnap);
-      showToast(currentLang === 'en' ? `Deleted "${deleted.name}" (${photoList.length} left)` : `已刪除「${deleted.name}」！剩餘 ${photoList.length} 張`, 'success');
+      showToast(i18n[currentLang].toastDeletedLeft(deleted.name, photoList.length), 'success');
     }
 
     ctxBtnDelete.onclick = () => {
@@ -2027,7 +2422,7 @@
       if (!photo || !photo.imgObj) return;
 
       closeContextMenu();
-      showToast(currentLang === 'en' ? `Rotating "${photo.name}" 90°...` : `正在旋轉「${photo.name}」90°...`, 'info');
+      showToast(i18n[currentLang].toastRotating(photo.name), 'info');
 
       const srcImg = photo.imgObj;
       const off = document.createElement('canvas');
@@ -2056,7 +2451,7 @@
         renderFreeCards();
         runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
         pushUndoSnapshot(beforeSnap);
-        showToast(currentLang === 'en' ? `Rotated "${livePhoto.name}" 90° (${livePhoto.aspect.toFixed(2)}:1)` : `🔄 已成功旋轉「${livePhoto.name}」！長寬比為 ${livePhoto.aspect.toFixed(2)}:1`, 'success');
+        showToast(i18n[currentLang].toastRotated(livePhoto.name, livePhoto.aspect.toFixed(2)), 'success');
       };
       newImg.src = rotatedUrl;
     }
@@ -2081,9 +2476,9 @@
       renderConstraintLayout();
       if (beforeSnap) pushUndoSnapshot(beforeSnap);
       closeContextMenu();
-      showToast(currentLang === 'en' 
-        ? `Reset focus & zoom for ${targets.length > 1 ? targets.length + ' photos' : '"' + targets[0].name + '"'}`
-        : `🎯 已重設 ${targets.length > 1 ? targets.length + ' 張照片' : '「' + targets[0].name + '」'}的視野焦點與縮放 (100%)`, 'info');
+      showToast(targets.length > 1
+        ? i18n[currentLang].toastResetFocusMulti(targets.length)
+        : i18n[currentLang].toastResetFocusSingle(targets[0].name), 'info');
     };
 
     // 4. Replace Photo File
@@ -2098,7 +2493,7 @@
       const targetId = currentContextPhoto.id;
       closeContextMenu();
 
-      showToast(currentLang === 'en' ? 'Replacing photo...' : '正在替換照片...', 'info');
+      showToast(i18n[currentLang].toastReplacing, 'info');
       const updated = await readImageAsDataUrl(file, targetId);
 
       const pIdx = photoList.findIndex(p => p.id === targetId);
@@ -2118,20 +2513,24 @@
         renderFreeCards();
         runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
         pushUndoSnapshot(beforeSnap);
-        showToast(currentLang === 'en' ? `Replaced image with "${updated.name}"!` : `✨ 照片已成功替換為「${updated.name}」！`, 'success');
+        showToast(i18n[currentLang].toastReplaced(updated.name), 'success');
       }
       replaceFileInput.value = '';
     });
 
     // View Mode Toggles (Split, Focus Top, Focus Bottom)
+    function updateViewModeUI(mode) {
+      btnViewSplit.classList.toggle('is-active', mode === 'split');
+      btnViewFocusTop.classList.toggle('is-active', mode === 'top');
+      btnViewFocusBottom.classList.toggle('is-active', mode === 'bottom');
+    }
+
     btnViewSplit.onclick = () => {
-      paneTop.style.flex = '1 1 54%';
+      paneTop.style.flex = '1 1 56%';
       paneTop.style.display = 'flex';
-      paneBottom.style.flex = '1 1 46%';
+      paneBottom.style.flex = '1 1 44%';
       paneBottom.style.display = 'flex';
-      btnViewSplit.className = 'px-2 py-0.5 rounded font-medium bg-blue-600 text-white transition';
-      btnViewFocusTop.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
-      btnViewFocusBottom.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
+      updateViewModeUI('split');
       requestAnimationFrame(() => { if (treeRoot) fitCanvasToViewport({ preserveAspect: true }); });
     };
 
@@ -2139,9 +2538,7 @@
       paneTop.style.flex = '1 1 100%';
       paneTop.style.display = 'flex';
       paneBottom.style.display = 'none';
-      btnViewSplit.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
-      btnViewFocusTop.className = 'px-2 py-0.5 rounded font-medium bg-blue-600 text-white transition';
-      btnViewFocusBottom.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
+      updateViewModeUI('top');
       requestAnimationFrame(() => { if (treeRoot) fitCanvasToViewport({ preserveAspect: true }); });
     };
 
@@ -2149,9 +2546,7 @@
       paneTop.style.display = 'none';
       paneBottom.style.flex = '1 1 100%';
       paneBottom.style.display = 'flex';
-      btnViewSplit.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
-      btnViewFocusTop.className = 'px-2 py-0.5 rounded font-medium text-slate-400 hover:text-slate-200 transition';
-      btnViewFocusBottom.className = 'px-2 py-0.5 rounded font-medium bg-blue-600 text-white transition';
+      updateViewModeUI('bottom');
     };
 
     // DataURL File Reader
@@ -2222,11 +2617,11 @@
       const imageFiles = fileArray.filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|svg|avif)$/i.test(f.name));
 
       if (imageFiles.length === 0) {
-        showToast(currentLang === 'en' ? 'No supported image files detected!' : '未偵測到支援的圖片格式！請選擇圖檔', 'warning');
+        showToast(i18n[currentLang].toastNoImages, 'warning');
         return;
       }
 
-      showToast(currentLang === 'en' ? `Loading ${imageFiles.length} photo(s)...` : `正在載入 ${imageFiles.length} 張照片...`, 'info');
+      showToast(i18n[currentLang].toastLoading(imageFiles.length), 'info');
 
       let nextId = photoList.reduce((max, p) => Math.max(max, p.id), 0) + 1;
       const loadedList = [];
@@ -2260,19 +2655,9 @@
       pushUndoSnapshot(beforeSnap);
 
       if (hadExistingPhotos) {
-        showToast(
-          currentLang === 'en'
-            ? `Added ${loadedList.length} photo(s) while keeping existing positions`
-            : `✨ 已新增 ${loadedList.length} 張照片（保留原有卡片位置）`,
-          'success'
-        );
+        showToast(i18n[currentLang].toastAddedPreserving(loadedList.length), 'success');
       } else {
-        showToast(
-          currentLang === 'en'
-            ? `Loaded ${loadedList.length} photo(s)! Drag cards below to adjust layout`
-            : `✨ 成功載入 ${loadedList.length} 張照片！下方拖曳位置，上方排版即時更新`,
-          'success'
-        );
+        showToast(i18n[currentLang].toastLoadedFresh(loadedList.length), 'success');
       }
     }
 
@@ -2677,7 +3062,7 @@
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
           pushUndoSnapshot(beforeSnap);
-          showToast(currentLang === 'en' ? 'Layout: 2 Columns' : '已切換為「兩大直欄」：左右直欄連通，各欄高度獨立！', 'info');
+          showToast(i18n[currentLang].toastLayout2Cols, 'info');
         });
         const btn2 = createTopologyBtn(t.topo4Horiz, () => {
           const beforeSnap = captureStateSnapshot();
@@ -2685,7 +3070,7 @@
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
           pushUndoSnapshot(beforeSnap);
-          showToast(currentLang === 'en' ? 'Layout: 2 Rows' : '✨ 已打破直行束縛！上下兩排各擁獨立垂直縫線，寬度可自由錯開！', 'success');
+          showToast(i18n[currentLang].toastLayout2Rows, 'info');
         });
         const btn3 = createTopologyBtn(t.topo4LeftMain, () => {
           const beforeSnap = captureStateSnapshot();
@@ -2725,7 +3110,8 @@
 
     function createTopologyBtn(label, onClick) {
       const btn = document.createElement('button');
-      btn.className = 'py-1.5 px-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-[10px] font-medium text-slate-200 transition text-center truncate cursor-pointer';
+      btn.type = 'button';
+      btn.className = 'inspector-btn';
       btn.textContent = label;
       btn.onclick = onClick;
       return btn;
@@ -2735,15 +3121,18 @@
     function renderFreeCards() {
       freeformStage.innerHTML = '';
       const t = i18n[currentLang];
+      if (poolPhotoCount) {
+        poolPhotoCount.textContent = String(photoList.length);
+      }
 
       if (photoList.length === 0) {
         freeformStage.innerHTML = `
-          <div class="text-center text-slate-500 pointer-events-none p-4">
-            <svg class="w-10 h-10 mx-auto mb-2 opacity-40 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          <div class="text-center pointer-events-none p-4" style="color: var(--text-muted);">
+            <svg class="w-8 h-8 mx-auto mb-2 opacity-35" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
             </svg>
-            <p class="text-xs font-semibold text-slate-400">${t.stageEmptyTitle}</p>
-            <p class="text-[10px] text-slate-500 mt-0.5">${t.stageEmptySub}</p>
+            <p class="text-xs font-medium" style="color: var(--text-secondary);">${t.stageEmptyTitle}</p>
+            <p class="text-[11px] mt-0.5">${t.stageEmptySub}</p>
           </div>
         `;
         return;
@@ -2751,32 +3140,30 @@
 
       photoList.forEach(photo => {
         const baseW = 110;
-        const baseH = Math.round(baseW / photo.aspect);
-        const aspectType = currentLang === 'en' ? (photo.aspect > 1.2 ? 'L' : photo.aspect < 0.85 ? 'P' : 'S') : (photo.aspect > 1.2 ? '橫' : photo.aspect < 0.85 ? '直' : '正');
+        const baseH = Math.max(36, Math.round(baseW / (photo.aspect || 1)));
 
         const card = document.createElement('div');
         card.id = `card-${photo.id}`;
-        card.className = `free-card group rounded-lg overflow-hidden border-2 border-slate-700 bg-slate-900 shadow-md cursor-move ${selectedPhotoIds.has(photo.id) ? 'is-selected ring-2 ring-cyan-400' : ''}`;
+        card.className = `free-card group overflow-hidden cursor-move ${selectedPhotoIds.has(photo.id) ? 'is-selected' : ''}`;
         card.style.width = `${baseW}px`;
         card.style.height = `${baseH}px`;
         card.style.left = `${photo.x}px`;
         card.style.top = `${photo.y}px`;
 
         card.innerHTML = `
-          <img src="${photo.url}" class="w-full h-full object-cover pointer-events-none select-none opacity-90" />
-          <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent flex flex-col justify-end p-1.5 pointer-events-none">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] font-bold text-white truncate max-w-[65px]">${photo.name}</span>
-              <span class="text-[8px] font-mono px-1 py-0.5 rounded bg-blue-900/90 text-cyan-300 font-bold">${aspectType}(${photo.aspect.toFixed(2)})</span>
-            </div>
+          <img src="${photo.url}" class="w-full h-full object-cover pointer-events-none select-none" />
+          <div class="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 px-1.5 py-1 pointer-events-none" style="background: linear-gradient(to top, rgba(0,0,0,0.78), rgba(0,0,0,0));">
+            <span class="text-[10px] font-medium text-white/95 truncate max-w-[66px]">${photo.name}</span>
+            <span class="text-[9px] font-mono tabular-nums text-white/75 shrink-0">${(photo.aspect || 1).toFixed(2)}</span>
           </div>
         `;
 
-        // 1-Click Hover Delete Button (紅叉)
+        // Hover Delete Button
         const delBtn = document.createElement('button');
-        delBtn.className = 'absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-30 shadow cursor-pointer active:scale-90';
-        delBtn.title = 'Delete';
-        delBtn.innerHTML = `<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>`;
+        delBtn.type = 'button';
+        delBtn.className = 'absolute top-1 right-1 w-4 h-4 rounded-full bg-black/70 hover:bg-rose-600 text-white/90 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-30 cursor-pointer';
+        delBtn.title = t.deletePhotoTitle;
+        delBtn.innerHTML = `<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M6 18L18 6M6 6l12 12"/></svg>`;
         delBtn.onclick = (e) => {
           e.stopPropagation();
           deletePhoto(photo.id);
@@ -2898,7 +3285,7 @@
             if (recordHistory && beforeSnap) {
               pushUndoSnapshot(beforeSnap);
             }
-            showToast(currentLang === 'en' ? `Preset loaded (${items.length} photos)` : `已成功載入範例圖組！`, 'success');
+            showToast(i18n[currentLang].toastPresetLoaded(items.length), 'success');
           }
         };
       });
@@ -3156,8 +3543,8 @@
       canvasWidth = Math.round(Math.max(260, w));
       canvasHeight = Math.round(Math.max(160, h));
 
-      outerBoundingBox.style.width = `${canvasWidth + 20}px`;
-      outerBoundingBox.style.height = `${canvasHeight + 20}px`;
+      outerBoundingBox.style.width = `${canvasWidth + 18}px`;
+      outerBoundingBox.style.height = `${canvasHeight + 18}px`;
       layoutRoot.style.width = `${canvasWidth}px`;
       layoutRoot.style.height = `${canvasHeight}px`;
 
@@ -3221,12 +3608,12 @@
 
       // 1D Orthogonal Divider
       const seamEl = document.createElement('div');
-      seamEl.className = `absolute z-10 transition-colors ${isVert ? 'seam-v' : 'seam-h'} seam-hover bg-slate-800/80`;
+      seamEl.className = `absolute z-10 ${isVert ? 'seam-v' : 'seam-h'} seam-hover`;
       seamEl.style.left = `${seamX}px`;
       seamEl.style.top = `${seamY}px`;
       seamEl.style.width = `${Math.max(seamW, 6)}px`;
       seamEl.style.height = `${Math.max(seamH, 6)}px`;
-      seamEl.title = isVert ? '拖動垂直縫線：僅單軸聯動左右寬度 (高度鎖死)' : '拖動水平縫線：僅單軸聯動上下高度 (寬度鎖死)';
+      seamEl.title = isVert ? i18n[currentLang].seamVertTitle : i18n[currentLang].seamHorizTitle;
 
       seamEl.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -3252,7 +3639,7 @@
       const slot = document.createElement('div');
       slot.id = `slot-${slotId}`;
       slot.dataset.slotId = slotId;
-      slot.className = 'slot-cell absolute bg-slate-900 overflow-hidden border border-slate-800/90 select-none group slot-pan-active transition-all';
+      slot.className = 'slot-cell absolute bg-[#14151a] overflow-hidden select-none group slot-pan-active';
       slot.style.left = `${x}px`;
       slot.style.top = `${y}px`;
       slot.style.width = `${w}px`;
@@ -3261,10 +3648,9 @@
 
       const isSelected = selectedPhotoIds.has(slotId);
       if (isSelected) {
-        slot.classList.add('slot-selected', 'ring-2', 'ring-cyan-400', 'z-20');
-        slot.style.boxShadow = '0 0 16px rgba(6, 182, 212, 0.6)';
+        slot.classList.add('slot-selected', 'z-20');
         const checkBadge = document.createElement('div');
-        checkBadge.className = 'slot-check-badge absolute top-1.5 left-1.5 w-4 h-4 rounded-full bg-cyan-500 text-slate-950 font-bold flex items-center justify-center text-[10px] shadow z-20 pointer-events-none';
+        checkBadge.className = 'slot-check-badge absolute top-1.5 left-1.5 w-4 h-4 rounded-full bg-[#3b82f6] text-white font-bold flex items-center justify-center text-[9px] shadow z-20 pointer-events-none';
         checkBadge.textContent = '✓';
         slot.appendChild(checkBadge);
       }
@@ -3288,28 +3674,28 @@
         slot.appendChild(img);
 
         const tag = document.createElement('div');
-        tag.className = 'absolute bottom-1 left-1 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-950/80 backdrop-blur rounded px-1.5 py-0.5 text-[9px] text-slate-300 font-mono border border-slate-700 pointer-events-none';
-        tag.textContent = `${photo.name} (${Math.round(w)}×${Math.round(h)})`;
+        tag.className = 'absolute bottom-1.5 left-1.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 backdrop-blur-sm rounded px-1.5 py-0.5 text-[10px] text-white/85 font-mono tabular-nums border border-white/10 pointer-events-none z-20';
+        tag.textContent = `${photo.name} · ${Math.round(w)}×${Math.round(h)}`;
         slot.appendChild(tag);
 
         // Crop HUD Calculations & Indicators
         const crop = calculatePhotoCropMetrics(photo, w, h);
 
-        // 1. Edge Warning Glow Lines (if HUD is enabled and cropped)
+        // 1. Subtle Edge Indicators (if HUD is enabled and cropped)
         if (enableCropHUD && !crop.isIntact) {
           if (crop.dir === 'tb' || crop.dir === 'both') {
             const edgeT = document.createElement('div');
-            edgeT.className = 'crop-edge-t absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-amber-500/20 via-amber-400/80 to-amber-500/20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
+            edgeT.className = 'crop-edge-t absolute top-0 left-0 right-0 h-[2px] bg-amber-400/75 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
             const edgeB = document.createElement('div');
-            edgeB.className = 'crop-edge-b absolute bottom-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-amber-500/20 via-amber-400/80 to-amber-500/20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
+            edgeB.className = 'crop-edge-b absolute bottom-0 left-0 right-0 h-[2px] bg-amber-400/75 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
             slot.appendChild(edgeT);
             slot.appendChild(edgeB);
           }
           if (crop.dir === 'lr' || crop.dir === 'both') {
             const edgeL = document.createElement('div');
-            edgeL.className = 'crop-edge-l absolute top-0 bottom-0 left-0 w-[2.5px] bg-gradient-to-b from-amber-500/20 via-amber-400/80 to-amber-500/20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
+            edgeL.className = 'crop-edge-l absolute top-0 bottom-0 left-0 w-[2px] bg-amber-400/75 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
             const edgeR = document.createElement('div');
-            edgeR.className = 'crop-edge-r absolute top-0 bottom-0 right-0 w-[2.5px] bg-gradient-to-b from-amber-500/20 via-amber-400/80 to-amber-500/20 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
+            edgeR.className = 'crop-edge-r absolute top-0 bottom-0 right-0 w-[2px] bg-amber-400/75 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-20';
             slot.appendChild(edgeL);
             slot.appendChild(edgeR);
           }
@@ -3317,35 +3703,20 @@
 
         // 2. Micro Pill Badge in Bottom-Right
         if (enableCropHUD) {
-          const cropBadge = document.createElement('div');
-          const t = i18n[currentLang];
-          let badgeText, colorClass;
-          if (crop.visPct >= 96) {
-            badgeText = t.cropFull;
-            colorClass = 'bg-emerald-950/85 border-emerald-600/70 text-emerald-300';
-          } else if (crop.visPct >= 80) {
-            badgeText = t.cropVis(crop.visPct);
-            colorClass = 'bg-amber-950/85 border-amber-600/70 text-amber-300';
-          } else {
-            badgeText = t.cropCut(crop.cropPct);
-            colorClass = 'bg-rose-950/85 border-rose-600/70 text-rose-300';
-          }
-          cropBadge.className = `slot-crop-badge absolute bottom-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity rounded px-1.5 py-0.5 text-[9px] font-mono border backdrop-blur pointer-events-none z-20 font-bold ${colorClass} ${isSelected ? '!opacity-95' : ''}`;
-          cropBadge.textContent = badgeText;
-          slot.appendChild(cropBadge);
+          updateSlotCropBadge(slot, photo, w, h);
         }
 
-        // 3. Optional Viewport Minimap (Top-Right of Slot)
+        // 3. Optional Viewport Minimap (positioned left of delete button)
         if (enableMinimap) {
-          const minimap = createMinimapDOM(photo, w, h);
-          if (minimap) slot.appendChild(minimap);
+          updateSlotMinimap(slot, photo, w, h);
         }
 
         // Slot Quick Delete Badge (Top-Right of Slot)
         const slotDelBtn = document.createElement('button');
-        slotDelBtn.className = 'absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 shadow cursor-pointer active:scale-90';
-        slotDelBtn.title = '刪除此照片 (或按右鍵)';
-        slotDelBtn.innerHTML = `<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>`;
+        slotDelBtn.type = 'button';
+        slotDelBtn.className = 'slot-del-btn absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/70 hover:bg-rose-600 text-white/90 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-30 cursor-pointer';
+        slotDelBtn.title = i18n[currentLang].deletePhotoTitle;
+        slotDelBtn.innerHTML = `<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M6 18L18 6M6 6l12 12"/></svg>`;
         slotDelBtn.onclick = (e) => {
           e.stopPropagation();
           deletePhoto(slotId);
@@ -3377,19 +3748,28 @@
             img.style.transform = `scale(${newZoom})`;
             img.style.transformOrigin = `${photo.panX}% ${photo.panY}%`;
 
+            // Top-left zoom badge (avoids minimap & delete button on top-right)
             let badge = slot.querySelector('.slot-zoom-badge');
             if (!badge) {
               badge = document.createElement('div');
-              badge.className = 'slot-zoom-badge absolute top-2 right-2 bg-slate-900/90 text-cyan-300 font-mono text-[11px] px-2 py-0.5 rounded-full border border-cyan-500/40 shadow-lg pointer-events-none transition-opacity duration-300 z-30 font-bold';
+              badge.className = 'slot-zoom-badge absolute top-1.5 bg-black/80 text-white font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded border border-white/15 pointer-events-none transition-opacity duration-200 z-30 font-medium';
               slot.appendChild(badge);
             }
-            badge.textContent = `🔍 ${Math.round(newZoom * 100)}%`;
+            badge.style.left = selectedPhotoIds.has(slotId) ? '28px' : '6px';
+            badge.textContent = `${Math.round(newZoom * 100)}%`;
             badge.style.opacity = '1';
 
             if (slot._zoomFadeTimer) clearTimeout(slot._zoomFadeTimer);
             slot._zoomFadeTimer = setTimeout(() => {
               if (badge) badge.style.opacity = '0';
             }, 800);
+
+            if (enableCropHUD) {
+              updateSlotCropBadge(slot, photo, w, h);
+            }
+            if (enableMinimap) {
+              updateSlotMinimap(slot, photo, w, h);
+            }
 
             showGhostCropBox(photo, slotId);
             if (slot._ghostFadeTimer) clearTimeout(slot._ghostFadeTimer);
@@ -3409,7 +3789,7 @@
           photo.zoom = 1.0;
           renderConstraintLayout();
           if (beforeSnap) pushUndoSnapshot(beforeSnap);
-          showToast(`🎯 已重設「${photo.name}」焦點與縮放 (100%)`, 'info');
+          showToast(i18n[currentLang].toastResetFocusSingle(photo.name), 'info');
         });
 
         slot.addEventListener('pointerdown', (e) => {
@@ -3682,7 +4062,7 @@
       }
 
       const dims = calculateNativeExportDimensions();
-      showToast(currentLang === 'en' ? `Rendering PNG (${dims.width} × ${dims.height})...` : `正在合成圖片 (${dims.width} × ${dims.height})...`, 'info');
+      showToast(i18n[currentLang].toastRenderingPng(dims.width, dims.height), 'info');
       const { canvas, width, height } = renderHighResCollageCanvas();
 
       const link = document.createElement('a');
@@ -3691,7 +4071,7 @@
       link.click();
       const bgText = exportBgMode === 'transparent' ? i18n[currentLang].bgTransparent : exportBgMode === 'white' ? i18n[currentLang].bgWhite : i18n[currentLang].bgDark;
       const modeText = exportResMode === 'native' ? i18n[currentLang].resNativeBadge : exportResMode.toUpperCase();
-      showToast(currentLang === 'en' ? `PNG exported (${width}×${height} | ${modeText} | ${bgText})!` : `✨ PNG 圖片已成功導出 (${width}×${height} | ${modeText} | ${bgText})！`, 'success');
+      showToast(i18n[currentLang].toastPngExported(width, height, modeText, bgText), 'success');
     };
 
     // PDF Export (Optimized for Overleaf / LaTeX)
@@ -3702,7 +4082,7 @@
       }
 
       const dims = calculateNativeExportDimensions();
-      showToast(currentLang === 'en' ? `Generating PDF for Overleaf (${dims.width} × ${dims.height})...` : `正在生成 Overleaf 專用緊湊無邊框 PDF (${dims.width} × ${dims.height})...`, 'info');
+      showToast(i18n[currentLang].toastGeneratingPdf(dims.width, dims.height), 'info');
       const { canvas, width, height } = renderHighResCollageCanvas();
       const imgDataUrl = canvas.toDataURL('image/png');
 
@@ -3722,7 +4102,7 @@
 
           doc.addImage(imgDataUrl, 'PNG', 0, 0, ptWidth, ptHeight, undefined, 'FAST');
           doc.save(`slide_collage_${width}x${height}_${Date.now()}.pdf`);
-          showToast(currentLang === 'en' ? `PDF exported (${width}×${height})! Ready for Overleaf.` : `🎉 PDF 導出成功 (${width}×${height})！無多餘邊框，直接支援 Overleaf`, 'success');
+          showToast(i18n[currentLang].toastPdfExported(width, height), 'success');
           return;
         } catch (e) {
           console.warn('jsPDF export error, falling back to native PDF generator', e);
@@ -3796,9 +4176,9 @@
         link.download = `slide_collage_${imgWidth}x${imgHeight}_${Date.now()}.pdf`;
         link.href = URL.createObjectURL(totalBlob);
         link.click();
-        showToast(currentLang === 'en' ? `PDF exported (${imgWidth}×${imgHeight})! Ready for Overleaf.` : `🎉 PDF 導出成功 (${imgWidth}×${imgHeight})！無多餘邊框，直接支援 Overleaf`, 'success');
+        showToast(i18n[currentLang].toastPdfExported(imgWidth, imgHeight), 'success');
       } catch (err) {
-        showToast(currentLang === 'en' ? 'PDF export failed, please use PNG format' : 'PDF 導出失敗，請使用 PNG 格式', 'warning');
+        showToast(i18n[currentLang].toastPdfFailed, 'warning');
       }
     }
 
@@ -3840,20 +4220,28 @@
       // Header
       const langToggleText = document.getElementById('langToggleText');
       if (langToggleText) langToggleText.textContent = lang === 'en' ? '繁中' : 'English';
-      const headerSubBadge = document.getElementById('headerSubBadge');
-      if (headerSubBadge) headerSubBadge.textContent = t.appSubtitle;
       const lblBtnImport = document.getElementById('lblBtnImport');
       if (lblBtnImport) lblBtnImport.textContent = t.btnImport;
       const lblBtnExportPng = document.getElementById('lblBtnExportPng');
       if (lblBtnExportPng) lblBtnExportPng.textContent = t.btnExportPng;
       const lblBtnExportPdf = document.getElementById('lblBtnExportPdf');
       if (lblBtnExportPdf) lblBtnExportPdf.textContent = t.btnExportPdf;
+      if (btnExport) btnExport.title = t.exportPngTitle;
+      if (btnExportPdf) btnExportPdf.title = t.exportPdfTitle;
+      const btnLangEl = document.getElementById('btnLangToggle');
+      if (btnLangEl) btnLangEl.title = t.langToggleTitle;
 
       // Sidebar
       const lblTopology = document.getElementById('lblTopology');
       if (lblTopology) lblTopology.textContent = t.topologyTitle;
       const lblOptimalRatio = document.getElementById('lblOptimalRatio');
       if (lblOptimalRatio) lblOptimalRatio.textContent = t.optimalRatio;
+      if (btnResetOptimalRatio) {
+        btnResetOptimalRatio.textContent = t.resetOptimal;
+        btnResetOptimalRatio.title = t.resetOptimalTitle;
+      }
+      const lblExportSection = document.getElementById('lblExportSection');
+      if (lblExportSection) lblExportSection.textContent = t.exportSectionTitle;
       const lblSpacing = document.getElementById('lblSpacing');
       if (lblSpacing) lblSpacing.textContent = t.spacingTitle;
       const lblGap = document.getElementById('lblGap');
@@ -3878,8 +4266,13 @@
       if (lblPreset3Rev) lblPreset3Rev.textContent = t.preset2;
       const lblPreset4 = document.getElementById('lblPreset4');
       if (lblPreset4) lblPreset4.textContent = t.preset3;
-      const lblBtnHelp = document.getElementById('lblBtnHelp');
-      if (lblBtnHelp) lblBtnHelp.textContent = t.btnHelp;
+      if (btnPreset3) btnPreset3.title = t.preset1Title;
+      if (btnPreset3Reverse) btnPreset3Reverse.title = t.preset2Title;
+      if (btnPreset4) btnPreset4.title = t.preset3Title;
+      if (btnHelpModal) {
+        btnHelpModal.title = t.btnHelp;
+        btnHelpModal.setAttribute('aria-label', t.btnHelp);
+      }
       const lblBtnClear = document.getElementById('lblBtnClear');
       if (lblBtnClear) lblBtnClear.textContent = t.btnClear;
       const lblCropInspector = document.getElementById('lblCropInspector');
@@ -3888,6 +4281,12 @@
       if (lblCropBadges) lblCropBadges.textContent = t.cropBadgeBtn;
       const lblMinimap = document.getElementById('lblMinimap');
       if (lblMinimap) lblMinimap.textContent = t.minimapBtn;
+
+      // Handles & Controls
+      if (handleE) handleE.title = t.handleWidthTitle;
+      if (handleS) handleS.title = t.handleHeightTitle;
+      if (handleSE) handleSE.title = t.handleAspectTitle;
+      if (btnClearSelection) btnClearSelection.title = t.deselectTitle;
 
       // Middle separator & view modes
       const lblStagingTitle = document.getElementById('lblStagingTitle');
@@ -3902,9 +4301,7 @@
       const lblShareHeight = document.getElementById('lblShareHeight');
       if (lblShareHeight) lblShareHeight.textContent = t.shareHeight;
       if (multiSelectHint) {
-        multiSelectHint.innerHTML = lang === 'en'
-          ? '<span class="text-cyan-400 font-bold">Shift</span> or <span class="text-cyan-400 font-bold">Ctrl</span> + click to select multiple'
-          : '<span class="text-cyan-400 font-bold">Shift</span> 或 <span class="text-cyan-400 font-bold">Ctrl</span> + 點擊可多選照片';
+        multiSelectHint.textContent = t.multiSelectHint;
       }
 
       // Context menu
@@ -3958,6 +4355,7 @@
       updateExportResEstimate();
       updateTopologySwitcherButtons();
       renderFreeCards();
+      renderConstraintLayout();
       updateSelectionUI();
     }
 
@@ -3965,7 +4363,7 @@
     if (btnLangToggle) {
       btnLangToggle.onclick = () => {
         applyLanguage(currentLang === 'en' ? 'zh' : 'en');
-        showToast(currentLang === 'en' ? 'Switched to English' : '已切換為繁體中文', 'info');
+        showToast(i18n[currentLang].toastSwitchedLang, 'info');
       };
     }
 
