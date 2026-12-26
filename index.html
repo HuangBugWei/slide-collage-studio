@@ -316,6 +316,16 @@
 
       <!-- Quick Action Buttons -->
       <div class="flex items-center gap-2">
+        <!-- Undo / Redo Buttons -->
+        <div class="flex items-center gap-1 mr-1">
+          <button id="btnUndo" type="button" disabled class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1 active:scale-95 cursor-pointer" title="Undo (Ctrl+Z)" aria-label="Undo">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a5 5 0 015 5v2M3 10l4-4M3 10l4 4"/></svg>
+          </button>
+          <button id="btnRedo" type="button" disabled class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1 active:scale-95 cursor-pointer" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10H11a5 5 0 00-5 5v2m15-7l-4-4m4 4l-4 4"/></svg>
+          </button>
+        </div>
+
         <!-- Language Switcher -->
         <button id="btnLangToggle" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition flex items-center gap-1.5 active:scale-95 cursor-pointer" title="Switch Language / 切換語言">
           <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
@@ -605,6 +615,10 @@
           <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">M / C</span>
           <span id="scMinimap">Press M to toggle Minimap; press C to toggle Crop HUD.</span>
         </div>
+        <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800/80">
+          <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] text-cyan-400 font-bold shrink-0">Ctrl+Z / Y</span>
+          <span id="scUndo">Undo (Ctrl+Z) or Redo (Ctrl+Shift+Z / Ctrl+Y) edits.</span>
+        </div>
       </div>
     </div>
   </div>
@@ -691,6 +705,11 @@
         shortcutDel: "Press Delete or hover top-right × to remove photo.",
         shortcutContext: "Open context menu to rotate 90°, replace file, or align.",
         shortcutMinimap: "Press M to toggle Minimap; press C to toggle Crop HUD.",
+        shortcutUndo: "Undo (Ctrl+Z) or Redo (Ctrl+Shift+Z / Ctrl+Y) edits.",
+        btnUndo: "Undo (Ctrl+Z)",
+        btnRedo: "Redo (Ctrl+Shift+Z)",
+        toastUndo: "Undid last change",
+        toastRedo: "Redid change",
         cropTitle: "Crop & Minimap",
         cropBadgeBtn: "✂️ Crop HUD",
         minimapBtn: "🗺️ Minimap",
@@ -777,6 +796,11 @@
         shortcutDel: "快速刪除：按 Delete 鍵或卡片右上角紅叉「×」刪除。",
         shortcutContext: "右鍵選單：在照片上點右鍵可旋轉 90°、替換或刪除。",
         shortcutMinimap: "小地圖與裁切：按 M 鍵切換小地圖，按 C 鍵切換裁切標籤。",
+        shortcutUndo: "復原 / 重做：按 Ctrl+Z 復原，Ctrl+Shift+Z 或 Ctrl+Y 重做。",
+        btnUndo: "復原 (Ctrl+Z)",
+        btnRedo: "重做 (Ctrl+Shift+Z)",
+        toastUndo: "已復原上一步",
+        toastRedo: "已重做操作",
         cropTitle: "裁切檢視與小地圖",
         cropBadgeBtn: "✂️ 裁切標籤",
         minimapBtn: "🗺️ 子母小地圖",
@@ -795,6 +819,187 @@
     let canvasHeight = 380;
     let seamGap = 10;
     let maskRadius = 0;
+
+    // --- Asset Cache & Undo / Redo History ---
+    const imageAssetStore = new Map();
+    let nextAssetSeq = 1;
+    const MAX_HISTORY = 50;
+    let undoStack = [];
+    let redoStack = [];
+    let isRestoringHistory = false;
+    let pendingBeforeSnapshot = null;
+    let wheelUndoSnapshot = null;
+    let wheelUndoTimer = null;
+
+    function registerImageAsset(url, imgObj, origW, origH) {
+      const assetId = `asset-${nextAssetSeq++}`;
+      imageAssetStore.set(assetId, { url, imgObj, origW, origH });
+      return assetId;
+    }
+
+    function cloneTree(node) {
+      if (!node) return null;
+      if (node.type === 'leaf') {
+        return { type: 'leaf', id: node.id, aspect: node.aspect };
+      }
+      return {
+        type: node.type,
+        dir: node.dir,
+        ratio: node.ratio,
+        first: cloneTree(node.first),
+        second: cloneTree(node.second)
+      };
+    }
+
+    function captureStateSnapshot() {
+      return {
+        photos: photoList.map(p => ({
+          id: p.id,
+          assetId: p.assetId,
+          name: p.name,
+          aspect: p.aspect,
+          origW: p.origW,
+          origH: p.origH,
+          x: p.x,
+          y: p.y,
+          panX: p.panX,
+          panY: p.panY,
+          zoom: p.zoom || 1.0
+        })),
+        treeRoot: cloneTree(treeRoot),
+        canvasWidth,
+        canvasHeight,
+        seamGap,
+        maskRadius
+      };
+    }
+
+    function updateUndoRedoUI() {
+      const btnUndoEl = document.getElementById('btnUndo');
+      const btnRedoEl = document.getElementById('btnRedo');
+      if (btnUndoEl) btnUndoEl.disabled = undoStack.length === 0;
+      if (btnRedoEl) btnRedoEl.disabled = redoStack.length === 0;
+    }
+
+    function pushUndoSnapshot(snapshot, { force = false } = {}) {
+      if (isRestoringHistory || !snapshot) return;
+      const snapStr = JSON.stringify(snapshot);
+      if (!force) {
+        const currentStr = JSON.stringify(captureStateSnapshot());
+        if (snapStr === currentStr) return;
+      }
+      if (undoStack.length > 0 && JSON.stringify(undoStack[undoStack.length - 1]) === snapStr) {
+        return;
+      }
+      undoStack.push(snapshot);
+      if (undoStack.length > MAX_HISTORY) {
+        undoStack.shift();
+      }
+      redoStack = [];
+      updateUndoRedoUI();
+    }
+
+    function commitPendingSnapshot() {
+      if (!pendingBeforeSnapshot) return;
+      const snap = pendingBeforeSnapshot;
+      pendingBeforeSnapshot = null;
+      pushUndoSnapshot(snap);
+    }
+
+    function flushWheelUndoSnapshot() {
+      if (wheelUndoTimer) {
+        clearTimeout(wheelUndoTimer);
+        wheelUndoTimer = null;
+      }
+      if (wheelUndoSnapshot) {
+        const snap = wheelUndoSnapshot;
+        wheelUndoSnapshot = null;
+        pushUndoSnapshot(snap);
+      }
+    }
+
+    function restoreStateSnapshot(snap) {
+      if (!snap) return;
+      isRestoringHistory = true;
+      try {
+        photoList = snap.photos.map(p => {
+          const asset = imageAssetStore.get(p.assetId);
+          return {
+            id: p.id,
+            assetId: p.assetId,
+            url: asset ? asset.url : '',
+            imgObj: asset ? asset.imgObj : null,
+            name: p.name,
+            aspect: p.aspect,
+            origW: p.origW !== undefined ? p.origW : (asset ? asset.origW : 800),
+            origH: p.origH !== undefined ? p.origH : (asset ? asset.origH : 600),
+            x: p.x,
+            y: p.y,
+            panX: p.panX,
+            panY: p.panY,
+            zoom: p.zoom || 1.0
+          };
+        });
+        treeRoot = cloneTree(snap.treeRoot);
+        seamGap = snap.seamGap;
+        maskRadius = snap.maskRadius;
+        canvasWidth = snap.canvasWidth;
+        canvasHeight = snap.canvasHeight;
+
+        if (gapSlider) gapSlider.value = seamGap;
+        if (gapVal) gapVal.textContent = `${seamGap}px`;
+        if (radiusSlider) radiusSlider.value = maskRadius;
+        if (radiusVal) radiusVal.textContent = `${maskRadius}px`;
+
+        const validIds = new Set(photoList.map(p => p.id));
+        selectedPhotoIds = new Set(Array.from(selectedPhotoIds).filter(id => validIds.has(id)));
+        selectedPhotoId = selectedPhotoIds.size > 0 ? Array.from(selectedPhotoIds)[0] : null;
+
+        if (photoList.length === 0 || !treeRoot) {
+          layoutRoot.innerHTML = '';
+          badgeW.textContent = '0';
+          badgeH.textContent = '0';
+          badgeRatio.textContent = '0.00';
+          algoRatioBadge.textContent = i18n[currentLang].noPhotos;
+        } else {
+          const natAspect = photoList.length === 1 ? (photoList[0].aspect || 1) : computeTreeNaturalAspect(treeRoot);
+          algoRatioBadge.textContent = `${natAspect.toFixed(2)} : 1`;
+          updateCanvasDimensions(canvasWidth, canvasHeight);
+        }
+
+        renderFreeCards();
+        updateTopologySwitcherButtons();
+        updateSelectionUI();
+        updateExportResEstimate();
+        updateUndoRedoUI();
+      } finally {
+        isRestoringHistory = false;
+      }
+    }
+
+    function undo() {
+      flushWheelUndoSnapshot();
+      pendingBeforeSnapshot = null;
+      if (undoStack.length === 0) return;
+      const currentSnap = captureStateSnapshot();
+      const prevSnap = undoStack.pop();
+      redoStack.push(currentSnap);
+      if (redoStack.length > MAX_HISTORY) redoStack.shift();
+      restoreStateSnapshot(prevSnap);
+      showToast(i18n[currentLang].toastUndo, 'info');
+    }
+
+    function redo() {
+      flushWheelUndoSnapshot();
+      pendingBeforeSnapshot = null;
+      if (redoStack.length === 0) return;
+      const currentSnap = captureStateSnapshot();
+      const nextSnap = redoStack.pop();
+      undoStack.push(currentSnap);
+      if (undoStack.length > MAX_HISTORY) undoStack.shift();
+      restoreStateSnapshot(nextSnap);
+      showToast(i18n[currentLang].toastRedo, 'info');
+    }
 
     // Selected Photo for Context / Key Delete & Multi-Select
     let selectedPhotoId = null;
@@ -816,6 +1021,10 @@
     let freeCardDragStart = { mouseX: 0, mouseY: 0, cardX: 0, cardY: 0, cardW: 110, cardH: 110, hasMoved: false, el: null };
 
     // DOM Elements
+    const btnUndo = document.getElementById('btnUndo');
+    const btnRedo = document.getElementById('btnRedo');
+    if (btnUndo) btnUndo.onclick = undo;
+    if (btnRedo) btnRedo.onclick = redo;
     const multiFileInput = document.getElementById('multiFileInput');
     const replaceFileInput = document.getElementById('replaceFileInput');
     const btnPreset3 = document.getElementById('btnPreset3');
@@ -1315,6 +1524,7 @@
       const lca = findLCA(treeRoot, validIds);
       if (!lca) return;
 
+      const beforeSnap = captureStateSnapshot();
       const photos = validIds.map(id => photoList.find(p => p.id === id)).filter(Boolean);
       const names = photos.map(p => p.name).join('、');
 
@@ -1338,6 +1548,7 @@
             lca.ratio = targetRatio;
 
             renderConstraintLayout();
+            pushUndoSnapshot(beforeSnap);
             pulseSlots([idA, idB], 'ring-cyan-400');
             const updatedGeomA = getLayoutGeometryMap().get(idA);
             showToast(currentLang === 'en' ? `Equal width applied (${Math.round(updatedGeomA.w)}px)` : `✨ 已平分寬度：「${photos[0].name}」與「${photos[1].name}」均分寬度 (${Math.round(updatedGeomA.w)}px)！`, 'success');
@@ -1358,6 +1569,7 @@
             if (nodeSplitA && nodeSplitB && nodeSplitA.branch === nodeSplitB.branch) {
               nodeSplitB.node.ratio = nodeSplitA.node.ratio;
               renderConstraintLayout();
+              pushUndoSnapshot(beforeSnap);
               pulseSlots([idA, idB], 'ring-cyan-400');
               showToast(currentLang === 'en' ? `Equal width aligned` : `✨ 已對齊寬度：「${photos[0].name}」與「${photos[1].name}」達成相同寬度！`, 'success');
               return;
@@ -1388,6 +1600,7 @@
                 };
                 renderFreeCards();
                 renderConstraintLayout();
+                pushUndoSnapshot(beforeSnap);
                 pulseSlots([idA, idB], 'ring-cyan-400');
                 const newGeom = getLayoutGeometryMap().get(idA);
                 showToast(currentLang === 'en' ? `Layout reshaped to column (${Math.round(newGeom.w)}px)` : `✨ 智能重構版型：已將「${photos[0].name}」與「${photos[1].name}」重組於同一直欄 (${Math.round(newGeom.w)}px)！`, 'success');
@@ -1417,6 +1630,7 @@
         }
         distributeEqualWidths(lca);
         renderConstraintLayout();
+        pushUndoSnapshot(beforeSnap);
         pulseSlots(validIds, 'ring-cyan-400');
         showToast(currentLang === 'en' ? `Balanced width evenly across ${validIds.length} photos!` : `✨ 已成功平分「${names}」等 ${validIds.length} 張照片的寬度！`, 'success');
         return;
@@ -1437,6 +1651,7 @@
       const lca = findLCA(treeRoot, validIds);
       if (!lca) return;
 
+      const beforeSnap = captureStateSnapshot();
       const photos = validIds.map(id => photoList.find(p => p.id === id)).filter(Boolean);
       const names = photos.map(p => p.name).join('、');
 
@@ -1460,6 +1675,7 @@
             lca.ratio = targetRatio;
 
             renderConstraintLayout();
+            pushUndoSnapshot(beforeSnap);
             pulseSlots([idA, idB], 'ring-indigo-400');
             const updatedGeomA = getLayoutGeometryMap().get(idA);
             showToast(currentLang === 'en' ? `Equal height applied (${Math.round(updatedGeomA.h)}px)` : `✨ 已平分高度：「${photos[0].name}」與「${photos[1].name}」均分高度 (${Math.round(updatedGeomA.h)}px)！`, 'success');
@@ -1480,6 +1696,7 @@
             if (nodeSplitA && nodeSplitB && nodeSplitA.branch === nodeSplitB.branch) {
               nodeSplitB.node.ratio = nodeSplitA.node.ratio;
               renderConstraintLayout();
+              pushUndoSnapshot(beforeSnap);
               pulseSlots([idA, idB], 'ring-indigo-400');
               showToast(currentLang === 'en' ? `Equal height aligned` : `✨ 已對齊高度：「${photos[0].name}」與「${photos[1].name}」達成相同高度！`, 'success');
               return;
@@ -1510,6 +1727,7 @@
                 };
                 renderFreeCards();
                 renderConstraintLayout();
+                pushUndoSnapshot(beforeSnap);
                 pulseSlots([idA, idB], 'ring-indigo-400');
                 const newGeom = getLayoutGeometryMap().get(idA);
                 showToast(currentLang === 'en' ? `Layout reshaped to row (${Math.round(newGeom.h)}px)` : `✨ 智能重構版型：已將「${photos[0].name}」與「${photos[1].name}」重組於上方同一橫列 (${Math.round(newGeom.h)}px)！`, 'success');
@@ -1539,6 +1757,7 @@
         }
         distributeEqualHeights(lca);
         renderConstraintLayout();
+        pushUndoSnapshot(beforeSnap);
         pulseSlots(validIds, 'ring-indigo-400');
         showToast(currentLang === 'en' ? `Balanced height evenly across ${validIds.length} photos!` : `✨ 已成功平分「${names}」等 ${validIds.length} 張照片的高度！`, 'success');
         return;
@@ -1703,6 +1922,20 @@
     });
 
     window.addEventListener('keydown', (e) => {
+      const isTextField = e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && e.target.type !== 'range');
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !isTextField) {
+        const key = e.key.toLowerCase();
+        if (key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          undo();
+          return;
+        } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+          e.preventDefault();
+          redo();
+          return;
+        }
+      }
+
       if (e.key === 'Escape') {
         closeContextMenu();
         closeShortcutsModal();
@@ -1713,11 +1946,13 @@
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
         if (selectedPhotoIds.size > 1) {
           const ids = Array.from(selectedPhotoIds);
+          const beforeSnap = captureStateSnapshot();
           closeContextMenu();
-          ids.forEach(id => deletePhoto(id));
+          ids.forEach(id => deletePhoto(id, { skipHistory: true }));
           selectedPhotoIds.clear();
           selectedPhotoId = null;
           updateSelectionUI();
+          pushUndoSnapshot(beforeSnap);
         } else if (selectedPhotoId) {
           deletePhoto(selectedPhotoId);
         }
@@ -1737,10 +1972,11 @@
     });
 
     // 1. Delete Photo
-    function deletePhoto(id) {
+    function deletePhoto(id, { skipHistory = false } = {}) {
       const idx = photoList.findIndex(p => p.id === id);
       if (idx === -1) return;
 
+      const beforeSnap = skipHistory ? null : captureStateSnapshot();
       const deleted = photoList.splice(idx, 1)[0];
       selectedPhotoIds.delete(id);
       closeContextMenu();
@@ -1757,6 +1993,7 @@
         updateTopologySwitcherButtons();
         updateExportResEstimate();
         updateSelectionUI();
+        if (!skipHistory) pushUndoSnapshot(beforeSnap);
         showToast(i18n[currentLang].toastDeleted(deleted.name), 'info');
         return;
       }
@@ -1765,17 +2002,20 @@
       updateTopologySwitcherButtons();
       runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
       updateSelectionUI();
+      if (!skipHistory) pushUndoSnapshot(beforeSnap);
       showToast(currentLang === 'en' ? `Deleted "${deleted.name}" (${photoList.length} left)` : `已刪除「${deleted.name}」！剩餘 ${photoList.length} 張`, 'success');
     }
 
     ctxBtnDelete.onclick = () => {
       if (selectedPhotoIds.size > 1) {
         const ids = Array.from(selectedPhotoIds);
+        const beforeSnap = captureStateSnapshot();
         closeContextMenu();
-        ids.forEach(id => deletePhoto(id));
+        ids.forEach(id => deletePhoto(id, { skipHistory: true }));
         selectedPhotoIds.clear();
         selectedPhotoId = null;
         updateSelectionUI();
+        pushUndoSnapshot(beforeSnap);
       } else if (currentContextPhoto) {
         deletePhoto(currentContextPhoto.id);
       }
@@ -1802,15 +2042,21 @@
       const rotatedUrl = off.toDataURL('image/png');
       const newImg = new Image();
       newImg.onload = () => {
-        photo.url = rotatedUrl;
-        photo.imgObj = newImg;
-        photo.aspect = off.width / off.height;
-        photo.origW = off.width;
-        photo.origH = off.height;
+        const livePhoto = photoList.find(p => p.id === id);
+        if (!livePhoto) return;
+        const beforeSnap = captureStateSnapshot();
+        const assetId = registerImageAsset(rotatedUrl, newImg, off.width, off.height);
+        livePhoto.assetId = assetId;
+        livePhoto.url = rotatedUrl;
+        livePhoto.imgObj = newImg;
+        livePhoto.aspect = off.width / off.height;
+        livePhoto.origW = off.width;
+        livePhoto.origH = off.height;
 
         renderFreeCards();
         runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
-        showToast(currentLang === 'en' ? `Rotated "${photo.name}" 90° (${photo.aspect.toFixed(2)}:1)` : `🔄 已成功旋轉「${photo.name}」！長寬比為 ${photo.aspect.toFixed(2)}:1`, 'success');
+        pushUndoSnapshot(beforeSnap);
+        showToast(currentLang === 'en' ? `Rotated "${livePhoto.name}" 90° (${livePhoto.aspect.toFixed(2)}:1)` : `🔄 已成功旋轉「${livePhoto.name}」！長寬比為 ${livePhoto.aspect.toFixed(2)}:1`, 'success');
       };
       newImg.src = rotatedUrl;
     }
@@ -1825,12 +2071,15 @@
         ? Array.from(selectedPhotoIds).map(id => photoList.find(p => p.id === id)).filter(Boolean)
         : (currentContextPhoto ? [currentContextPhoto] : []);
       if (!targets.length) return;
+      const changed = targets.some(p => p.panX !== 50 || p.panY !== 50 || (p.zoom || 1.0) !== 1.0);
+      const beforeSnap = changed ? captureStateSnapshot() : null;
       targets.forEach(p => {
         p.panX = 50;
         p.panY = 50;
         p.zoom = 1.0;
       });
       renderConstraintLayout();
+      if (beforeSnap) pushUndoSnapshot(beforeSnap);
       closeContextMenu();
       showToast(currentLang === 'en' 
         ? `Reset focus & zoom for ${targets.length > 1 ? targets.length + ' photos' : '"' + targets[0].name + '"'}`
@@ -1854,6 +2103,8 @@
 
       const pIdx = photoList.findIndex(p => p.id === targetId);
       if (pIdx !== -1) {
+        const beforeSnap = captureStateSnapshot();
+        photoList[pIdx].assetId = updated.assetId;
         photoList[pIdx].url = updated.url;
         photoList[pIdx].name = updated.name;
         photoList[pIdx].aspect = updated.aspect;
@@ -1866,6 +2117,7 @@
 
         renderFreeCards();
         runTopologyAlgorithm({ resetRatios: false, resetCanvasAspect: true });
+        pushUndoSnapshot(beforeSnap);
         showToast(currentLang === 'en' ? `Replaced image with "${updated.name}"!` : `✨ 照片已成功替換為「${updated.name}」！`, 'success');
       }
       replaceFileInput.value = '';
@@ -1911,8 +2163,10 @@
           img.onload = () => {
             const w = img.naturalWidth || img.width || 800;
             const h = img.naturalHeight || img.height || 600;
+            const assetId = registerImageAsset(e.target.result, img, w, h);
             resolve({
               id,
+              assetId,
               url: e.target.result,
               name: file.name,
               aspect: (w / h) || 1,
@@ -1943,8 +2197,10 @@
       const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       const img = new Image();
       img.src = url;
+      const assetId = registerImageAsset(url, img, 800, 600);
       return {
         id,
+        assetId,
         url,
         name,
         aspect: 4 / 3,
@@ -1979,6 +2235,7 @@
         loadedList.push(item);
       }
 
+      const beforeSnap = captureStateSnapshot();
       const existingPhotos = [...photoList];
       const hadExistingPhotos = existingPhotos.length > 0;
       photoList = photoList.concat(loadedList);
@@ -2000,6 +2257,7 @@
       } else {
         runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
       }
+      pushUndoSnapshot(beforeSnap);
 
       if (hadExistingPhotos) {
         showToast(
@@ -2366,76 +2624,100 @@
 
       if (count === 3) {
         const btn1 = createTopologyBtn(t.topo3LeftMain, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '3-left-main');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         const btn2 = createTopologyBtn(t.topo3RightMain, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '3-right-main');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         const btn3 = createTopologyBtn(t.topo3TopMain, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '3-top-main');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         const btn4 = createTopologyBtn(t.topo3Cols, () => {
+          const beforeSnap = captureStateSnapshot();
           photoList[0].x = 40;  photoList[0].y = 30;
           photoList[1].x = 180; photoList[1].y = 30;
           photoList[2].x = 320; photoList[2].y = 30;
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         topologyButtonsContainer.append(btn1, btn2, btn3, btn4);
       } else if (count === 2) {
         const btn1 = createTopologyBtn(t.topo2Vert, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '2-vert');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         const btn2 = createTopologyBtn(t.topo2Horiz, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '2-horiz');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         topologyButtonsContainer.append(btn1, btn2);
       } else if (count === 4) {
         const btn1 = createTopologyBtn(t.topo4Vert, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '4-grid-vert');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
           showToast(currentLang === 'en' ? 'Layout: 2 Columns' : '已切換為「兩大直欄」：左右直欄連通，各欄高度獨立！', 'info');
         });
         const btn2 = createTopologyBtn(t.topo4Horiz, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '4-grid-horiz');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
           showToast(currentLang === 'en' ? 'Layout: 2 Rows' : '✨ 已打破直行束縛！上下兩排各擁獨立垂直縫線，寬度可自由錯開！', 'success');
         });
         const btn3 = createTopologyBtn(t.topo4LeftMain, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '4-left-main');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         const btn4 = createTopologyBtn(t.topo4TopMain, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, '4-top-main');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         topologyButtonsContainer.append(btn1, btn2, btn3, btn4);
       } else if (count === 1) {
         const btn = createTopologyBtn(t.topo1Center, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, 'auto');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         topologyButtonsContainer.appendChild(btn);
       } else if (count > 4) {
         const btn = createTopologyBtn(t.topoAutoGrid, () => {
+          const beforeSnap = captureStateSnapshot();
           autoArrangeTopologyByRatios(photoList, 'auto');
           renderFreeCards();
           runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+          pushUndoSnapshot(beforeSnap);
         });
         topologyButtonsContainer.appendChild(btn);
       }
@@ -2528,6 +2810,7 @@
           selectedPhotoId = selectedPhotoIds.size > 0 ? photo.id : null;
           updateSelectionUI();
 
+          pendingBeforeSnapshot = captureStateSnapshot();
           isDraggingFreeCard = photo;
           freeCardDragStart = {
             mouseX: e.clientX,
@@ -2547,6 +2830,8 @@
     }
 
     btnClearPhotos.onclick = () => {
+      if (photoList.length === 0) return;
+      const beforeSnap = captureStateSnapshot();
       photoList = [];
       treeRoot = null;
       selectedPhotoIds.clear();
@@ -2560,11 +2845,13 @@
       updateTopologySwitcherButtons();
       updateExportResEstimate();
       updateSelectionUI();
+      pushUndoSnapshot(beforeSnap);
       showToast(i18n[currentLang].toastCleared, 'info');
     };
 
     // Preset Loaders
-    function loadPreset(items) {
+    function loadPreset(items, { recordHistory = true } = {}) {
+      const beforeSnap = (recordHistory && photoList.length > 0) ? captureStateSnapshot() : null;
       photoList = [];
       selectedPhotoIds.clear();
       selectedPhotoId = null;
@@ -2587,8 +2874,10 @@
         const img = new Image();
         img.src = url;
         img.onload = () => {
+          const assetId = registerImageAsset(url, img, item.w, item.h);
           photoList.push({
             id: idx + 1,
+            assetId,
             url,
             name: item.label,
             aspect: item.w / item.h,
@@ -2606,19 +2895,24 @@
             renderFreeCards();
             updateTopologySwitcherButtons();
             runTopologyAlgorithm({ resetRatios: true, resetCanvasAspect: true });
+            if (recordHistory && beforeSnap) {
+              pushUndoSnapshot(beforeSnap);
+            }
             showToast(currentLang === 'en' ? `Preset loaded (${items.length} photos)` : `已成功載入範例圖組！`, 'success');
           }
         };
       });
     }
 
-    btnPreset3.onclick = () => {
+    function loadPreset3(recordHistory = true) {
       loadPreset([
         { w: 540, h: 960, c1: '#3b82f6', c2: '#1d4ed8', label: 'Photo A', ratioText: '9:16', initX: 60, initY: 20 },
         { w: 960, h: 540, c1: '#10b981', c2: '#047857', label: 'Photo B', ratioText: '16:9', initX: 240, initY: 20 },
         { w: 960, h: 540, c1: '#f59e0b', c2: '#b45309', label: 'Photo C', ratioText: '16:9', initX: 240, initY: 125 }
-      ]);
-    };
+      ], { recordHistory });
+    }
+
+    btnPreset3.onclick = () => loadPreset3(true);
 
     btnPreset3Reverse.onclick = () => {
       loadPreset([
@@ -2937,6 +3231,7 @@
       seamEl.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        pendingBeforeSnapshot = captureStateSnapshot();
         isDraggingSeam = true;
         activeSeamNode = node;
         seamDragStart = {
@@ -3068,6 +3363,16 @@
           newZoom = Math.min(4.0, Math.max(1.0, Math.round(newZoom * 10) / 10));
 
           if (newZoom !== curZoom) {
+            if (!wheelUndoSnapshot) wheelUndoSnapshot = captureStateSnapshot();
+            if (wheelUndoTimer) clearTimeout(wheelUndoTimer);
+            wheelUndoTimer = setTimeout(() => {
+              if (wheelUndoSnapshot) {
+                pushUndoSnapshot(wheelUndoSnapshot);
+                wheelUndoSnapshot = null;
+              }
+              wheelUndoTimer = null;
+            }, 450);
+
             photo.zoom = newZoom;
             img.style.transform = `scale(${newZoom})`;
             img.style.transformOrigin = `${photo.panX}% ${photo.panY}%`;
@@ -3097,10 +3402,13 @@
         // Double Click to Reset Focus & Zoom
         slot.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
+          const changed = photo.panX !== 50 || photo.panY !== 50 || (photo.zoom || 1.0) !== 1.0;
+          const beforeSnap = changed ? captureStateSnapshot() : null;
           photo.panX = 50;
           photo.panY = 50;
           photo.zoom = 1.0;
           renderConstraintLayout();
+          if (beforeSnap) pushUndoSnapshot(beforeSnap);
           showToast(`🎯 已重設「${photo.name}」焦點與縮放 (100%)`, 'info');
         });
 
@@ -3124,6 +3432,7 @@
           selectedPhotoId = selectedPhotoIds.size > 0 ? slotId : null;
           updateSelectionUI();
 
+          pendingBeforeSnapshot = captureStateSnapshot();
           isPanningSlot = true;
           panStartSlot = { id: slotId, x: e.clientX, y: e.clientY, panX: photo.panX, panY: photo.panY };
           showGhostCropBox(photo, slotId);
@@ -3224,29 +3533,46 @@
         panStartSlot.id = null;
         hideGhostCropBox();
       }
+      commitPendingSnapshot();
     });
 
     // Outer Handles
     handleE.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      pendingBeforeSnapshot = captureStateSnapshot();
       isDraggingOuter = 'e';
       outerDragStart = { x: e.clientX, y: e.clientY, w: canvasWidth, h: canvasHeight };
       document.body.style.cursor = 'e-resize';
     });
     handleS.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      pendingBeforeSnapshot = captureStateSnapshot();
       isDraggingOuter = 's';
       outerDragStart = { x: e.clientX, y: e.clientY, w: canvasWidth, h: canvasHeight };
       document.body.style.cursor = 's-resize';
     });
     handleSE.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      pendingBeforeSnapshot = captureStateSnapshot();
       isDraggingOuter = 'se';
       outerDragStart = { x: e.clientX, y: e.clientY, w: canvasWidth, h: canvasHeight };
       document.body.style.cursor = 'se-resize';
     });
 
     // Sliders
+    [gapSlider, radiusSlider].forEach(slider => {
+      slider.addEventListener('pointerdown', () => {
+        if (!pendingBeforeSnapshot) pendingBeforeSnapshot = captureStateSnapshot();
+      });
+      slider.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) {
+          if (!pendingBeforeSnapshot) pendingBeforeSnapshot = captureStateSnapshot();
+        }
+      });
+      slider.addEventListener('change', () => commitPendingSnapshot());
+      slider.addEventListener('pointerup', () => commitPendingSnapshot());
+    });
+
     gapSlider.oninput = (e) => {
       seamGap = parseInt(e.target.value);
       gapVal.textContent = `${seamGap}px`;
@@ -3614,6 +3940,16 @@
       if (scContext) scContext.textContent = t.shortcutContext;
       const scMinimap = document.getElementById('scMinimap');
       if (scMinimap) scMinimap.textContent = t.shortcutMinimap;
+      const scUndo = document.getElementById('scUndo');
+      if (scUndo) scUndo.textContent = t.shortcutUndo;
+      if (btnUndo) {
+        btnUndo.title = t.btnUndo;
+        btnUndo.setAttribute('aria-label', t.btnUndo);
+      }
+      if (btnRedo) {
+        btnRedo.title = t.btnRedo;
+        btnRedo.setAttribute('aria-label', t.btnRedo);
+      }
 
       if (exportResMode === 'native') {
         resModeBadge.textContent = t.resNativeBadge;
@@ -3638,10 +3974,11 @@
       if (treeRoot) fitCanvasToViewport({ preserveAspect: true });
     });
 
-    // Initial Load: Preset 3 Photos & Apply Default English
-    btnPreset3.click();
+    // Initial Load: Preset 3 Photos & Apply Default English (empty undo stack)
+    loadPreset3(false);
     applyLanguage('en');
     updateCropControlsUI();
+    updateUndoRedoUI();
   </script>
 </body>
 </html>
