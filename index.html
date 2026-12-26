@@ -276,6 +276,48 @@
       background-color: rgba(59, 130, 246, 0.14);
     }
 
+    .autofit-btn {
+      margin-top: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      color: #93c5fd;
+      cursor: pointer;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .autofit-btn:hover {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(96, 165, 250, 0.55);
+      color: #dbeafe;
+    }
+    .autofit-btn:active { opacity: 0.85; }
+
+    .canvas-autofit-btn {
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 500;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      border-radius: 4px;
+      padding: 1px 6px;
+      cursor: pointer;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .canvas-autofit-btn:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.5);
+      color: #dbeafe;
+    }
+
     /* Custom Minimal Range Sliders */
     input[type="range"].studio-slider {
       -webkit-appearance: none;
@@ -657,12 +699,15 @@
             <span class="flex items-center gap-1.5 font-normal">
               <span id="lblOptimalRatio" class="text-[10px]" style="color: var(--text-muted);">Optimal</span>
               <span id="algoRatioBadge" class="text-[11px] font-mono tabular-nums" style="color: var(--text-secondary);">1.45:1</span>
-              <button id="btnResetOptimalRatio" type="button" class="ratio-reset-btn" title="Fit canvas to natural aspect ratio">Reset</button>
             </span>
           </div>
           <div class="grid grid-cols-2 gap-1.5" id="topologyButtonsContainer">
             <!-- Dynamically populated -->
           </div>
+          <button id="btnAutoFitZeroCrop" type="button" class="autofit-btn" title="Recalculate seams & canvas ratio to show 100% of all photos (F)">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M8 8h8v8H8z"/></svg>
+            <span id="lblAutoFitZeroCrop">Auto-Fit All (0% Crop)</span>
+          </button>
         </div>
 
         <!-- Section 2: Geometry -->
@@ -803,9 +848,12 @@
               <div class="handle-corner w-2.5 h-2.5 rounded-br-[2px]"></div>
             </div>
 
-            <!-- Quiet Dimension Readout -->
-            <div class="absolute -top-6 left-0 text-[11px] font-mono tabular-nums" style="color: var(--text-muted);">
-              <span id="badgeW" style="color: var(--text-secondary);">580</span> × <span id="badgeH" style="color: var(--text-secondary);">400</span> · <span id="badgeRatio">1.45</span>:1
+            <!-- Quiet Dimension Readout & Inline Auto-Fit -->
+            <div class="absolute -top-6 left-0 flex items-center gap-2 text-[11px] font-mono tabular-nums" style="color: var(--text-muted);">
+              <span><span id="badgeW" style="color: var(--text-secondary);">580</span> × <span id="badgeH" style="color: var(--text-secondary);">400</span> · <span id="badgeRatio">1.45</span>:1</span>
+              <button id="btnCanvasAutoFit" type="button" class="canvas-autofit-btn" title="Recalculate seams & canvas ratio to show 100% of all photos (F)">
+                <span id="lblCanvasAutoFit">Fit 0% Crop</span>
+              </button>
             </div>
           </div>
         </div>
@@ -882,6 +930,10 @@
         <div class="flex items-start gap-3 py-1.5">
           <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">M / C</span>
           <span id="scMinimap">Press M to toggle Minimap; press C to toggle Crop HUD.</span>
+        </div>
+        <div class="flex items-start gap-3 py-1.5">
+          <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">F</span>
+          <span id="scAutoFit">Press F to auto-fit seams and canvas ratio for 0% crop.</span>
         </div>
         <div class="flex items-start gap-3 py-1.5">
           <span class="px-1.5 py-0.5 rounded font-mono text-[10px] shrink-0 w-20 text-center" style="background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle);">Ctrl+Z / Y</span>
@@ -1024,7 +1076,12 @@
         shortcutDel: "Press Delete or click the top-right × to remove a photo.",
         shortcutContext: "Right-click for rotate 90°, replace, reset, or align.",
         shortcutMinimap: "Press M for Minimap, C for Crop HUD.",
+        shortcutAutoFit: "Press F to auto-fit seams and canvas ratio for 0% crop.",
         shortcutUndo: "Ctrl+Z to undo, Ctrl+Shift+Z or Ctrl+Y to redo.",
+        autoFitBtn: "Auto-Fit All (0% Crop)",
+        autoFitCanvasBtn: "Fit 0% Crop",
+        autoFitTitle: "Recalculate seams & canvas ratio to show 100% of all photos (F)",
+        toastAutoFitZeroCrop: (ratio) => `Auto-fit all photos (0% crop · ${ratio}:1)`,
         btnUndo: "Undo (Ctrl+Z)",
         btnRedo: "Redo (Ctrl+Shift+Z)",
         toastUndo: "Undid last change",
@@ -1166,7 +1223,12 @@
         shortcutDel: "按 Delete 或點擊右上角 × 移除照片。",
         shortcutContext: "右鍵選單可旋轉 90°、替換圖檔或對齊。",
         shortcutMinimap: "按 M 切換小地圖，按 C 切換裁切提示。",
+        shortcutAutoFit: "按 F 鍵自動重算縫線與外框比例，完整顯示所有圖片（0% 裁切）。",
         shortcutUndo: "Ctrl+Z 復原，Ctrl+Shift+Z 或 Ctrl+Y 重做。",
+        autoFitBtn: "零裁切最佳化",
+        autoFitCanvasBtn: "零裁切",
+        autoFitTitle: "依目前排列重算縫線與大圖比例，盡可能完整顯示所有圖片 (F)",
+        toastAutoFitZeroCrop: (ratio) => `已完整顯示全部圖片（0% 裁切 · ${ratio}:1）`,
         btnUndo: "復原 (Ctrl+Z)",
         btnRedo: "重做 (Ctrl+Shift+Z)",
         toastUndo: "已復原上一步",
@@ -1413,7 +1475,8 @@
     const outerBoundingBox = document.getElementById('outerBoundingBox');
     const layoutRoot = document.getElementById('layoutRoot');
     const algoRatioBadge = document.getElementById('algoRatioBadge');
-    const btnResetOptimalRatio = document.getElementById('btnResetOptimalRatio');
+    const btnAutoFitZeroCrop = document.getElementById('btnAutoFitZeroCrop');
+    const btnCanvasAutoFit = document.getElementById('btnCanvasAutoFit');
     const poolPhotoCount = document.getElementById('poolPhotoCount');
     const badgeW = document.getElementById('badgeW');
     const badgeH = document.getElementById('badgeH');
@@ -1487,14 +1550,11 @@
       };
     }
 
-    if (btnResetOptimalRatio) {
-      btnResetOptimalRatio.onclick = () => {
-        if (!treeRoot || photoList.length === 0) return;
-        const beforeSnap = captureStateSnapshot();
-        fitCanvasToViewport({ preserveAspect: false });
-        pushUndoSnapshot(beforeSnap);
-        showToast(i18n[currentLang].toastResetOptimal, 'info');
-      };
+    if (btnAutoFitZeroCrop) {
+      btnAutoFitZeroCrop.onclick = () => autoFitZeroCrop();
+    }
+    if (btnCanvasAutoFit) {
+      btnCanvasAutoFit.onclick = () => autoFitZeroCrop();
     }
 
     // Export Resolution Elements
@@ -2363,6 +2423,10 @@
         updateCropControlsUI();
         renderConstraintLayout();
         showToast(i18n[currentLang].toastCropHUD(enableCropHUD), 'info');
+      } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        e.preventDefault();
+        autoFitZeroCrop();
       }
     });
 
@@ -3339,7 +3403,7 @@
       if (ratioMap.has(sig)) {
         const savedRatio = ratioMap.get(sig);
         if (typeof savedRatio === 'number' && isFinite(savedRatio)) {
-          node.ratio = Math.min(0.88, Math.max(0.12, savedRatio));
+          node.ratio = Math.min(0.96, Math.max(0.04, savedRatio));
         }
       }
       applyMatchingSubtreeRatios(node.first, ratioMap);
@@ -3371,8 +3435,8 @@
       }
       if (!aspect || !isFinite(aspect) || aspect <= 0) aspect = 1;
 
-      const availW = Math.max(260, paneTop.clientWidth - 88);
-      const availH = Math.max(160, paneTop.clientHeight - 88);
+      const availW = Math.max(120, paneTop.clientWidth - 64);
+      const availH = Math.max(80, paneTop.clientHeight - 72);
 
       let targetW, targetH;
       if (availW / availH > aspect) {
@@ -3395,6 +3459,228 @@
       updateCanvasDimensions(targetW, targetH);
     }
 
+    // Extracted Guillotine Partition & Zero-Distortion Metric Solvers
+    function partitionPhotos(list) {
+      if (list.length === 1) {
+        return { type: 'leaf', id: list[0].id, aspect: list[0].aspect };
+      }
+
+      const boxes = list.map(p => ({
+        photo: p,
+        x1: p.x,
+        x2: p.x + 110,
+        y1: p.y,
+        y2: p.y + (110 / p.aspect),
+        cx: p.x + 55,
+        cy: p.y + (55 / p.aspect)
+      }));
+
+      const sortedX = [...boxes].sort((a, b) => a.cx - b.cx);
+      let bestXSplit = 1;
+      let maxXScore = -Infinity;
+
+      for (let i = 1; i < sortedX.length; i++) {
+        const leftGroup = sortedX.slice(0, i);
+        const rightGroup = sortedX.slice(i);
+        const maxLeftX2 = Math.max(...leftGroup.map(b => b.x2));
+        const minRightX1 = Math.min(...rightGroup.map(b => b.x1));
+        const gap = minRightX1 - maxLeftX2;
+        const centerDist = rightGroup[0].cx - leftGroup[leftGroup.length - 1].cx;
+        const score = (gap > 0) ? (gap + 5000) : centerDist;
+        if (score > maxXScore) {
+          maxXScore = score;
+          bestXSplit = i;
+        }
+      }
+
+      const sortedY = [...boxes].sort((a, b) => a.cy - b.cy);
+      let bestYSplit = 1;
+      let maxYScore = -Infinity;
+
+      for (let i = 1; i < sortedY.length; i++) {
+        const topGroup = sortedY.slice(0, i);
+        const bottomGroup = sortedY.slice(i);
+        const maxTopY2 = Math.max(...topGroup.map(b => b.y2));
+        const minBottomY1 = Math.min(...bottomGroup.map(b => b.y1));
+        const gap = minBottomY1 - maxTopY2;
+        const centerDist = bottomGroup[0].cy - topGroup[topGroup.length - 1].cy;
+        const score = (gap > 0) ? (gap + 5000) : centerDist;
+        if (score > maxYScore) {
+          maxYScore = score;
+          bestYSplit = i;
+        }
+      }
+
+      let cutDir = 'v';
+      let splitIdx = bestXSplit;
+      let sortedArray = sortedX;
+
+      if (maxYScore > maxXScore) {
+        cutDir = 'h';
+        splitIdx = bestYSplit;
+        sortedArray = sortedY;
+      }
+
+      const firstList = sortedArray.slice(0, splitIdx).map(b => b.photo);
+      const secondList = sortedArray.slice(splitIdx).map(b => b.photo);
+
+      return {
+        type: 'split',
+        dir: cutDir,
+        ratio: 0.5,
+        first: partitionPhotos(firstList),
+        second: partitionPhotos(secondList)
+      };
+    }
+
+    function solveZeroDistortionMetrics(node) {
+      if (node.type === 'leaf') {
+        return node.aspect;
+      }
+      const a1 = solveZeroDistortionMetrics(node.first);
+      const a2 = solveZeroDistortionMetrics(node.second);
+
+      if (node.dir === 'v') {
+        node.ratio = a1 / (a1 + a2);
+        return a1 + a2;
+      } else {
+        const h1 = 1 / a1;
+        const h2 = 1 / a2;
+        node.ratio = h1 / (h1 + h2);
+        return 1 / (h1 + h2);
+      }
+    }
+
+    // Exact gap-aware affine solver: computes W = k * H + c per subtree so every leaf matches its native aspect
+    function computeExactZeroCropLayout(root, gap, availW, availH) {
+      if (!root) return { ok: false };
+      const affMap = new WeakMap();
+
+      function computeAffine(node) {
+        if (node.type === 'leaf') {
+          const aff = { k: node.aspect || 1, c: 0 };
+          affMap.set(node, aff);
+          return aff;
+        }
+        const a = computeAffine(node.first);
+        const b = computeAffine(node.second);
+        let aff;
+        if (node.dir === 'v') {
+          aff = { k: a.k + b.k, c: a.c + b.c + gap };
+        } else {
+          const invK = (1 / a.k) + (1 / b.k);
+          const bTerm = gap - (a.c / a.k) - (b.c / b.k);
+          aff = { k: 1 / invK, c: -bTerm / invK };
+        }
+        affMap.set(node, aff);
+        return aff;
+      }
+
+      const rootAff = computeAffine(root);
+      if (!rootAff || !isFinite(rootAff.k) || !isFinite(rootAff.c) || rootAff.k <= 0) {
+        return { ok: false };
+      }
+
+      const maxW = Math.min(1200, availW);
+      const maxH = Math.min(760, availH);
+
+      let H = maxH;
+      let W = rootAff.k * H + rootAff.c;
+      if (W > maxW) {
+        W = maxW;
+        H = (W - rootAff.c) / rootAff.k;
+      }
+
+      const targetW = Math.round(W);
+      const targetH = Math.round(H);
+      if (!isFinite(targetW) || !isFinite(targetH) || targetW < 60 || targetH < 48 || targetW > 1200 || targetH > 760) {
+        return { ok: false };
+      }
+
+      const ratioPairs = [];
+      function collectExactRatios(node, w, h) {
+        if (node.type === 'leaf') {
+          return w > 4 && h > 4;
+        }
+        const aff1 = affMap.get(node.first);
+        const aff2 = affMap.get(node.second);
+        if (!aff1 || !aff2) return false;
+
+        if (node.dir === 'v') {
+          const w1 = aff1.k * h + aff1.c;
+          const w2 = aff2.k * h + aff2.c;
+          if (!isFinite(w1) || !isFinite(w2) || w1 <= 4 || w2 <= 4) return false;
+          const r = w1 / (w1 + w2);
+          if (!isFinite(r) || r < 0.03 || r > 0.97) return false;
+          ratioPairs.push([node, r]);
+          return collectExactRatios(node.first, w1, h) && collectExactRatios(node.second, w2, h);
+        } else {
+          const h1 = (w - aff1.c) / aff1.k;
+          const h2 = (w - aff2.c) / aff2.k;
+          if (!isFinite(h1) || !isFinite(h2) || h1 <= 4 || h2 <= 4) return false;
+          const r = h1 / (h1 + h2);
+          if (!isFinite(r) || r < 0.03 || r > 0.97) return false;
+          ratioPairs.push([node, r]);
+          return collectExactRatios(node.first, w, h1) && collectExactRatios(node.second, w, h2);
+        }
+      }
+
+      if (!collectExactRatios(root, targetW, targetH)) {
+        return { ok: false };
+      }
+
+      for (const [node, r] of ratioPairs) {
+        node.ratio = r;
+      }
+      return { ok: true, width: targetW, height: targetH };
+    }
+
+    function autoFitZeroCrop() {
+      if (photoList.length === 0) {
+        showToast(i18n[currentLang].toastImportWarning, 'warning');
+        return;
+      }
+
+      const beforeSnap = captureStateSnapshot();
+      photoList.forEach(p => {
+        p.panX = 50;
+        p.panY = 50;
+        p.zoom = 1.0;
+      });
+
+      const availW = (paneTop && paneTop.clientWidth > 0) ? Math.max(120, paneTop.clientWidth - 64) : 720;
+      const availH = (paneTop && paneTop.clientHeight > 0) ? Math.max(80, paneTop.clientHeight - 72) : 420;
+
+      if (photoList.length === 1) {
+        treeRoot = { type: 'leaf', id: photoList[0].id, aspect: photoList[0].aspect };
+        const asp = photoList[0].aspect || 1;
+        algoRatioBadge.textContent = `${asp.toFixed(2)}:1`;
+        let targetW, targetH;
+        if (availW / availH > asp) {
+          targetH = Math.min(760, availH);
+          targetW = Math.round(targetH * asp);
+        } else {
+          targetW = Math.min(1200, availW);
+          targetH = Math.round(targetW / asp);
+        }
+        updateCanvasDimensions(targetW, targetH);
+      } else {
+        treeRoot = partitionPhotos(photoList);
+        const exact = computeExactZeroCropLayout(treeRoot, seamGap, availW, availH);
+        if (exact.ok) {
+          updateCanvasDimensions(exact.width, exact.height);
+          algoRatioBadge.textContent = `${(exact.width / exact.height).toFixed(2)}:1`;
+        } else {
+          const nat = solveZeroDistortionMetrics(treeRoot);
+          algoRatioBadge.textContent = `${nat.toFixed(2)}:1`;
+          fitCanvasToViewport({ preserveAspect: false });
+        }
+      }
+
+      pushUndoSnapshot(beforeSnap);
+      showToast(i18n[currentLang].toastAutoFitZeroCrop((canvasWidth / canvasHeight).toFixed(2)), 'success');
+    }
+
     // 2D Guillotine Partition & Zero Distortion Solver (ORIGINAL ROBUST ALGORITHM)
     function runTopologyAlgorithm(options = {}) {
       const { resetRatios = false, resetCanvasAspect = true, preserveIfSameTopology = false } = options;
@@ -3410,83 +3696,10 @@
 
       if (photoList.length === 1) {
         treeRoot = { type: 'leaf', id: photoList[0].id, aspect: photoList[0].aspect };
-        algoRatioBadge.textContent = `${photoList[0].aspect.toFixed(2)} : 1`;
+        algoRatioBadge.textContent = `${photoList[0].aspect.toFixed(2)}:1`;
         const sameSingle = prevSig === getTopologySignature(treeRoot);
         fitCanvasToViewport({ preserveAspect: !resetCanvasAspect && sameSingle });
         return;
-      }
-
-      function partitionPhotos(list) {
-        if (list.length === 1) {
-          return { type: 'leaf', id: list[0].id, aspect: list[0].aspect };
-        }
-
-        const boxes = list.map(p => ({
-          photo: p,
-          x1: p.x,
-          x2: p.x + 110,
-          y1: p.y,
-          y2: p.y + (110 / p.aspect),
-          cx: p.x + 55,
-          cy: p.y + (55 / p.aspect)
-        }));
-
-        const sortedX = [...boxes].sort((a, b) => a.cx - b.cx);
-        let bestXSplit = 1;
-        let maxXScore = -Infinity;
-
-        for (let i = 1; i < sortedX.length; i++) {
-          const leftGroup = sortedX.slice(0, i);
-          const rightGroup = sortedX.slice(i);
-          const maxLeftX2 = Math.max(...leftGroup.map(b => b.x2));
-          const minRightX1 = Math.min(...rightGroup.map(b => b.x1));
-          const gap = minRightX1 - maxLeftX2;
-          const centerDist = rightGroup[0].cx - leftGroup[leftGroup.length - 1].cx;
-          const score = (gap > 0) ? (gap + 5000) : centerDist;
-          if (score > maxXScore) {
-            maxXScore = score;
-            bestXSplit = i;
-          }
-        }
-
-        const sortedY = [...boxes].sort((a, b) => a.cy - b.cy);
-        let bestYSplit = 1;
-        let maxYScore = -Infinity;
-
-        for (let i = 1; i < sortedY.length; i++) {
-          const topGroup = sortedY.slice(0, i);
-          const bottomGroup = sortedY.slice(i);
-          const maxTopY2 = Math.max(...topGroup.map(b => b.y2));
-          const minBottomY1 = Math.min(...bottomGroup.map(b => b.y1));
-          const gap = minBottomY1 - maxTopY2;
-          const centerDist = bottomGroup[0].cy - topGroup[topGroup.length - 1].cy;
-          const score = (gap > 0) ? (gap + 5000) : centerDist;
-          if (score > maxYScore) {
-            maxYScore = score;
-            bestYSplit = i;
-          }
-        }
-
-        let cutDir = 'v';
-        let splitIdx = bestXSplit;
-        let sortedArray = sortedX;
-
-        if (maxYScore > maxXScore) {
-          cutDir = 'h';
-          splitIdx = bestYSplit;
-          sortedArray = sortedY;
-        }
-
-        const firstList = sortedArray.slice(0, splitIdx).map(b => b.photo);
-        const secondList = sortedArray.slice(splitIdx).map(b => b.photo);
-
-        return {
-          type: 'split',
-          dir: cutDir,
-          ratio: 0.5,
-          first: partitionPhotos(firstList),
-          second: partitionPhotos(secondList)
-        };
       }
 
       const nextTree = partitionPhotos(photoList);
@@ -3499,26 +3712,8 @@
 
       treeRoot = nextTree;
 
-      function solveZeroDistortionMetrics(node) {
-        if (node.type === 'leaf') {
-          return node.aspect;
-        }
-        const a1 = solveZeroDistortionMetrics(node.first);
-        const a2 = solveZeroDistortionMetrics(node.second);
-
-        if (node.dir === 'v') {
-          node.ratio = a1 / (a1 + a2);
-          return a1 + a2;
-        } else {
-          const h1 = 1 / a1;
-          const h2 = 1 / a2;
-          node.ratio = h1 / (h1 + h2);
-          return 1 / (h1 + h2);
-        }
-      }
-
       let naturalAspect = solveZeroDistortionMetrics(treeRoot);
-      algoRatioBadge.textContent = `${naturalAspect.toFixed(2)} : 1`;
+      algoRatioBadge.textContent = `${naturalAspect.toFixed(2)}:1`;
 
       if (prevRatios && prevRatios.size > 0) {
         applyMatchingSubtreeRatios(treeRoot, prevRatios);
@@ -3540,8 +3735,8 @@
 
     // Constraint Layout Rendering
     function updateCanvasDimensions(w, h) {
-      canvasWidth = Math.round(Math.max(260, w));
-      canvasHeight = Math.round(Math.max(160, h));
+      canvasWidth = Math.round(Math.max(60, w));
+      canvasHeight = Math.round(Math.max(48, h));
 
       outerBoundingBox.style.width = `${canvasWidth + 18}px`;
       outerBoundingBox.style.height = `${canvasHeight + 18}px`;
@@ -3862,7 +4057,7 @@
         const currentPos = isVert ? e.clientX : e.clientY;
         const delta = currentPos - seamDragStart.mousePos;
         const deltaRatio = delta / seamDragStart.length;
-        const newRatio = Math.min(0.88, Math.max(0.12, seamDragStart.ratio + deltaRatio));
+        const newRatio = Math.min(0.96, Math.max(0.04, seamDragStart.ratio + deltaRatio));
         activeSeamNode.ratio = newRatio;
         renderConstraintLayout();
         return;
@@ -4236,10 +4431,12 @@
       if (lblTopology) lblTopology.textContent = t.topologyTitle;
       const lblOptimalRatio = document.getElementById('lblOptimalRatio');
       if (lblOptimalRatio) lblOptimalRatio.textContent = t.optimalRatio;
-      if (btnResetOptimalRatio) {
-        btnResetOptimalRatio.textContent = t.resetOptimal;
-        btnResetOptimalRatio.title = t.resetOptimalTitle;
-      }
+      const lblAutoFitZeroCrop = document.getElementById('lblAutoFitZeroCrop');
+      if (lblAutoFitZeroCrop) lblAutoFitZeroCrop.textContent = t.autoFitBtn;
+      if (btnAutoFitZeroCrop) btnAutoFitZeroCrop.title = t.autoFitTitle;
+      const lblCanvasAutoFit = document.getElementById('lblCanvasAutoFit');
+      if (lblCanvasAutoFit) lblCanvasAutoFit.textContent = t.autoFitCanvasBtn;
+      if (btnCanvasAutoFit) btnCanvasAutoFit.title = t.autoFitTitle;
       const lblExportSection = document.getElementById('lblExportSection');
       if (lblExportSection) lblExportSection.textContent = t.exportSectionTitle;
       const lblSpacing = document.getElementById('lblSpacing');
@@ -4337,6 +4534,8 @@
       if (scContext) scContext.textContent = t.shortcutContext;
       const scMinimap = document.getElementById('scMinimap');
       if (scMinimap) scMinimap.textContent = t.shortcutMinimap;
+      const scAutoFit = document.getElementById('scAutoFit');
+      if (scAutoFit) scAutoFit.textContent = t.shortcutAutoFit;
       const scUndo = document.getElementById('scUndo');
       if (scUndo) scUndo.textContent = t.shortcutUndo;
       if (btnUndo) {
